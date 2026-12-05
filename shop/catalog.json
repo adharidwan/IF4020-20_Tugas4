@@ -1,0 +1,13 @@
+{
+  "products": [
+    {"id": 1, "name": "Kopi Susu", "price": 12500},
+    {"id": 2, "name": "Cokelat Hangat", "price": 17000},
+    {"id": 3, "name": "Teh Melati", "price": 9000}
+  ],
+  "discounts": [
+    {"id": 0, "name": "Tanpa diskon", "rate": 0, "deduction": 0},
+    {"id": 1, "name": "HEMAT10", "rate": 0.1, "deduction": 0},
+    {"id": 2, "name": "POTONG500", "rate": 0, "deduction": 500},
+    {"id": 3, "name": "KOMBO", "rate": 0.1, "deduction": 500}
+  ]
+}
