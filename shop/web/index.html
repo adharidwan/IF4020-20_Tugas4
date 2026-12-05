@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Toko CKKS</title>
+  <link rel="stylesheet" href="/assets/shop.css">
+  <script type="module" src="/assets/shop.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container brand"><span class="brand-mark" aria-hidden="true">C</span> Toko CKKS</div>
+  </header>
+  <main class="container">
+    <div class="page-title">
+      <h1>Transaksi toko</h1>
+      <p>Kelola saldo dan pembelian. Hasil dekripsi tampil di perangkat ini.</p>
+    </div>
+
+    <div class="layout">
+      <section class="card account" aria-labelledby="account-title">
+        <h2 id="account-title">Akun &amp; kunci</h2>
+        <form id="activation">
+          <label>ID pengguna <input id="user-id" required maxlength="64" pattern="[A-Za-z0-9_\-]+" autocomplete="off" placeholder="contoh: akun-demo"></label>
+          <label>Profil CKKS
+            <select id="profile">
+              <option value="standard">Standard · N = 8192</option>
+              <option value="extended">Extended · N = 16384</option>
+            </select>
+          </label>
+          <button type="submit">Aktifkan akun</button>
+        </form>
+        <div class="key-actions">
+          <button type="button" class="secondary" id="export-keys">Ekspor kunci</button>
+          <button type="button" class="secondary" id="import-keys">Impor kunci</button>
+          <input type="file" id="keys-file" accept=".json,application/json" hidden>
+        </div>
+      </section>
+
+      <section class="card balance" aria-labelledby="balance-title">
+        <div class="section-header">
+          <h2 id="balance-title">Saldo</h2>
+          <button type="button" class="secondary" id="check-balance">Cek saldo</button>
+        </div>
+        <output id="balance" class="figure" aria-label="Saldo hasil dekripsi">—</output>
+        <p id="negative" class="negative" hidden>Saldo negatif</p>
+        <div class="cipher-block">
+          <span>Ciphertext Base64</span>
+          <code id="balance-cipher">—</code>
+        </div>
+        <form class="topup-form" id="topup">
+          <label>Nominal topup (Rp) <input id="amount" type="number" min="0.01" max="100000" step="0.01" required placeholder="100000"></label>
+          <button type="submit">Topup</button>
+        </form>
+      </section>
+
+      <section class="card purchase" aria-labelledby="purchase-title">
+        <h2 id="purchase-title">Pembelian</h2>
+        <form id="purchase">
+          <label>Produk <select id="product" required></select></label>
+          <div class="purchase-options">
+            <label>Kuantitas <input id="quantity" type="number" min="0.0001" max="10" step="0.0001" value="1" required></label>
+            <label>Kode diskon <select id="discount" required></select></label>
+          </div>
+          <button type="submit">Beli</button>
+        </form>
+        <div id="purchase-result" class="purchase-result" hidden>
+          <div><span>Tagihan terakhir</span><output id="total" class="total"></output></div>
+          <div class="cipher-block"><span>Ciphertext Base64</span><code id="total-cipher"></code></div>
+        </div>
+      </section>
+
+      <section class="card history" aria-labelledby="history-title">
+        <div class="section-header">
+          <h2 id="history-title">Riwayat pembelian</h2>
+          <button type="button" class="secondary" id="get-history">Muat riwayat</button>
+        </div>
+        <p id="history-empty">Pilih akun untuk memuat riwayat pembelian.</p>
+        <div class="table-wrap" id="history-table" hidden>
+          <table>
+            <thead><tr><th scope="col">ID</th><th scope="col">Produk</th><th scope="col">Kuantitas</th><th scope="col">Diskon</th><th scope="col">Tagihan</th><th scope="col">Ciphertext Base64</th></tr></thead>
+            <tbody id="history-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+  </main>
+</body>
+</html>
