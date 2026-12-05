@@ -11,7 +11,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from .contracts import StrictModel, UserId, install_error_handlers
+from .contracts import MAX_BATCH_ITEMS, BillItem, StrictModel, UserId, install_error_handlers
 from .crypto import PROFILES, InvalidCrypto
 from .wallet import KeyBundle, KeyVault, Wallet
 
@@ -29,11 +29,17 @@ class LocalTopup(StrictModel):
     amount: Annotated[float, Field(gt=0, le=100000, allow_inf_nan=False)]
 
 
-class LocalPurchase(StrictModel):
-    user_id: UserId
-    product_id: Annotated[int, Field(gt=0)]
-    discount_id: Annotated[int, Field(ge=0)]
+class LocalBillItem(BillItem):
     quantity: Annotated[float, Field(gt=0, le=10, allow_inf_nan=False)]
+
+
+class LocalPurchase(LocalBillItem):
+    user_id: UserId
+
+
+class LocalBatchBill(StrictModel):
+    user_id: UserId
+    items: Annotated[list[LocalBillItem], Field(min_length=1, max_length=MAX_BATCH_ITEMS)]
 
 
 def preview(value: str) -> str:
@@ -133,6 +139,21 @@ def create_app(server_url: str | None = None, key_directory: Path | str | None =
             "transaction_id": result["transaction_id"],
             "total": show_money(wallet, result["total"]),
             "balance": show_money(wallet, result["balance"]),
+        }
+
+    @app.post("/local/bills/batch")
+    def batch_bill(body: LocalBatchBill):
+        wallet = load_wallet(body.user_id)
+        lines = [(item.product_id, item.discount_id, item.quantity) for item in body.items]
+        result = call_server("POST", "/bills/batch", json=wallet.batch_bills(lines))
+        totals = wallet.decrypt(result["totals"])[:len(lines)]
+        if not all(math.isfinite(total) for total in totals):
+            raise InvalidCrypto("Nilai hasil dekripsi berada di luar rentang.")
+        return {
+            "user_id": body.user_id,
+            "count": len(lines),
+            "totals": totals,
+            "ciphertext_preview": preview(result["totals"]),
         }
 
     @app.get("/local/transactions")

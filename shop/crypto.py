@@ -136,13 +136,13 @@ class EvaluationContext:
         self.encryptor.encrypt(plain, cipher)
         return cipher
 
-    def bill_operands(self, price, rate, deduction):
+    def bill_operands(self, terms: list[tuple[float, float, float]]):
         # Each constant uses the prime that the corresponding rescale removes.
         # The two products therefore return to the input scale exactly.
         return (
-            self.encrypt([float(price)], scale=float(self.primes[-2])),
-            self.encrypt([1.0 - rate], scale=float(self.primes[-3])),
-            self.encrypt([float(deduction)]),
+            self.encrypt([float(price) for price, _, _ in terms], scale=float(self.primes[-2])),
+            self.encrypt([1.0 - rate for _, rate, _ in terms], scale=float(self.primes[-3])),
+            self.encrypt([float(deduction) for _, _, deduction in terms]),
         )
 
     def multiply(self, left, right):
@@ -156,13 +156,17 @@ class EvaluationContext:
         self.evaluator.mod_switch_to_inplace(amount, balance.parms_id())
         self.evaluator.add_inplace(balance, amount)
 
-    def transact(self, balance, quantity, operands):
+    def evaluate_bill(self, quantity, operands):
         price, factor, deduction = operands
         self.multiply(price, quantity)
         self.evaluator.mod_switch_to_inplace(factor, price.parms_id())
         self.multiply(price, factor)
         self.evaluator.mod_switch_to_inplace(deduction, price.parms_id())
         self.evaluator.sub_inplace(price, deduction)
-        self.evaluator.mod_switch_to_inplace(balance, price.parms_id())
-        self.evaluator.sub_inplace(balance, price)
         return price
+
+    def transact(self, balance, quantity, operands):
+        total = self.evaluate_bill(quantity, operands)
+        self.evaluator.mod_switch_to_inplace(balance, total.parms_id())
+        self.evaluator.sub_inplace(balance, total)
+        return total

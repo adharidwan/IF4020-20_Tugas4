@@ -106,6 +106,16 @@ class Wallet:
             "metadata": self.encrypt([float(product_id), quantity, float(discount_id)]),
         }
 
+    def batch_bills(self, lines: list[tuple[int, int, float]]) -> dict:
+        capacity = self.crypto.encoder.slot_count()
+        if not 1 <= len(lines) <= capacity:
+            raise InvalidCrypto(f"Batch harus berisi 1 sampai {capacity} item.")
+        return {
+            "user_id": self.keys.user_id,
+            "items": [{"product_id": product, "discount_id": discount} for product, discount, _ in lines],
+            "quantities": self.encrypt([float(quantity) for _, _, quantity in lines]),
+        }
+
 
 class KeyVault:
     def __init__(self, directory: Path):

@@ -11,6 +11,8 @@ from .contracts import (
     Activation,
     ActivationResult,
     BalanceResult,
+    BatchBill,
+    BatchBillResult,
     HistoryResult,
     Purchase,
     PurchaseResult,
@@ -47,6 +49,14 @@ def find_account(db, user_id):
     if account is None:
         raise HTTPException(status_code=404, detail="Akun belum diaktifkan.")
     return account
+
+
+def bill_terms(product_id, discount_id):
+    product = PRODUCTS.get(product_id)
+    discount = DISCOUNTS.get(discount_id)
+    if product is None or discount is None:
+        raise HTTPException(status_code=400, detail="Produk atau kode diskon tidak dikenal.")
+    return product["price"], discount["rate"], discount["deduction"]
 
 
 def create_app(database_path: Path | str | None = None):
@@ -114,19 +124,16 @@ def create_app(database_path: Path | str | None = None):
 
     @app.post("/transact", response_model=PurchaseResult, status_code=201, responses=account_errors, summary="Transact")
     def transact(body: Purchase, response: Response):
-        product = PRODUCTS.get(body.product_id)
-        discount = DISCOUNTS.get(body.discount_id)
         with write_transaction(path) as db:
             account = find_account(db, body.user_id)
-            if product is None or discount is None:
-                raise HTTPException(status_code=400, detail="Produk atau kode diskon tidak dikenal.")
+            terms = bill_terms(body.product_id, body.discount_id)
             evaluation = EvaluationContext(account["params"], account["public_key"], account["relin_keys"])
             encrypted_metadata = decode_artifact(body.metadata)
             encrypted_quantity = decode_artifact(body.quantity)
             evaluation.ciphertext(encrypted_metadata, fresh=True)
             quantity = evaluation.ciphertext(encrypted_quantity, fresh=True)
             balance = evaluation.ciphertext(account["balance"])
-            operands = evaluation.bill_operands(product["price"], discount["rate"], discount["deduction"])
+            operands = evaluation.bill_operands([terms])
             start = perf_counter_ns()
             total = evaluation.transact(balance, quantity, operands)
             elapsed_ms = (perf_counter_ns() - start) / 1_000_000
@@ -138,6 +145,29 @@ def create_app(database_path: Path | str | None = None):
             )
         response.headers["Server-Timing"] = f"ckks;dur={elapsed_ms:.6f}"
         return {"transaction_id": purchase.lastrowid, "total": encode_artifact(encrypted_total), "balance": encode_artifact(updated)}
+
+    @app.post(
+        "/bills/batch",
+        response_model=BatchBillResult,
+        responses={**account_errors, "default": {"description": "Kesalahan lain saat memproses batch"}},
+        summary="Hitung tagihan SIMD",
+    )
+    def batch_bill(body: BatchBill, response: Response):
+        with closing(connect(path)) as db:
+            account = find_account(db, body.user_id)
+        evaluation = EvaluationContext(account["params"], account["public_key"], account["relin_keys"])
+        count = len(body.items)
+        capacity = evaluation.encoder.slot_count()
+        if count > capacity:
+            raise HTTPException(status_code=400, detail=f"Batch melebihi kapasitas akun ({capacity} slot).")
+        terms = [bill_terms(item.product_id, item.discount_id) for item in body.items]
+        quantities = evaluation.ciphertext(decode_artifact(body.quantities), fresh=True)
+        operands = evaluation.bill_operands(terms)
+        start = perf_counter_ns()
+        totals = evaluation.evaluate_bill(quantities, operands)
+        elapsed_ms = (perf_counter_ns() - start) / 1_000_000
+        response.headers["Server-Timing"] = f"ckks;dur={elapsed_ms:.6f}"
+        return {"user_id": body.user_id, "count": count, "totals": encode_artifact(serialize(totals))}
 
     @app.get("/transactions", response_model=HistoryResult, responses=account_errors, summary="GetTransact")
     def transactions(user_id: UserId):

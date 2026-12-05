@@ -5,11 +5,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from .crypto import MAX_ARTIFACT_BYTES, InvalidCrypto
+from .crypto import MAX_ARTIFACT_BYTES, PROFILES, InvalidCrypto
 
 
 UserId = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9_-]{1,64}$")]
 Artifact = Annotated[str, StringConstraints(min_length=1, max_length=4 * ((MAX_ARTIFACT_BYTES + 2) // 3))]
+MAX_BATCH_ITEMS = max(profile.degree // 2 for profile in PROFILES.values())
 
 
 class StrictModel(BaseModel):
@@ -29,10 +30,13 @@ class Topup(StrictModel):
     amount: Artifact
 
 
-class Purchase(StrictModel):
-    user_id: UserId
+class BillItem(StrictModel):
     product_id: Annotated[int, Field(gt=0)]
     discount_id: Annotated[int, Field(ge=0)]
+
+
+class Purchase(BillItem):
+    user_id: UserId
     quantity: Artifact
     metadata: Artifact
 
@@ -50,6 +54,20 @@ class PurchaseResult(StrictModel):
     transaction_id: int
     total: Artifact
     balance: Artifact
+
+
+class BatchBill(StrictModel):
+    user_id: UserId
+    items: Annotated[list[BillItem], Field(
+        min_length=1, max_length=MAX_BATCH_ITEMS, description="Urutan item menentukan urutan slot.",
+    )]
+    quantities: Annotated[Artifact, Field(description="Satu ciphertext CKKS dengan satu kuantitas per slot.")]
+
+
+class BatchBillResult(StrictModel):
+    user_id: UserId
+    count: int
+    totals: Annotated[Artifact, Field(description="Satu ciphertext CKKS dengan tagihan menurut urutan items.")]
 
 
 class HistoryItem(StrictModel):
