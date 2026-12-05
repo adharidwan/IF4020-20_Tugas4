@@ -1,0 +1,99 @@
+{
+  "python": "3.12.10",
+  "tenseal": "0.3.18",
+  "system": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+  "logical_cores": 12,
+  "samples": 30,
+  "warmups": 5,
+  "p95_method": "nearest-rank",
+  "absolute_tolerance_rupiah": "0.005",
+  "profiles": {
+    "standard": {
+      "keygen": {
+        "keygen_ms": {
+          "median": 97.12045
+        }
+      },
+      "topup": {
+        "encrypt_ms": {
+          "median": 2.97315,
+          "p95": 3.3895
+        },
+        "decrypt_ms": {
+          "median": 0.2552,
+          "p95": 0.3469
+        },
+        "server_eval_ms": {
+          "median": 0.06075,
+          "p95": 0.0717
+        },
+        "end_to_end_ms": {
+          "median": 186.96625,
+          "p95": 199.9029
+        }
+      },
+      "transact": {
+        "encrypt_ms": {
+          "median": 5.8846,
+          "p95": 6.4719
+        },
+        "decrypt_ms": {
+          "median": 0.5042500000000001,
+          "p95": 0.7176
+        },
+        "server_eval_ms": {
+          "median": 4.13175,
+          "p95": 4.5961
+        },
+        "end_to_end_ms": {
+          "median": 247.0813,
+          "p95": 271.5795
+        }
+      }
+    },
+    "extended": {
+      "keygen": {
+        "keygen_ms": {
+          "median": 282.32050000000004
+        }
+      },
+      "topup": {
+        "encrypt_ms": {
+          "median": 7.445,
+          "p95": 8.6189
+        },
+        "decrypt_ms": {
+          "median": 1.08505,
+          "p95": 1.4333
+        },
+        "server_eval_ms": {
+          "median": 0.16885,
+          "p95": 0.2214
+        },
+        "end_to_end_ms": {
+          "median": 440.9142,
+          "p95": 535.724
+        }
+      },
+      "transact": {
+        "encrypt_ms": {
+          "median": 14.805,
+          "p95": 15.343
+        },
+        "decrypt_ms": {
+          "median": 2.1229,
+          "p95": 2.5475
+        },
+        "server_eval_ms": {
+          "median": 13.39735,
+          "p95": 14.2109
+        },
+        "end_to_end_ms": {
+          "median": 544.5054,
+          "p95": 558.7453
+        }
+      }
+    }
+  }
+}

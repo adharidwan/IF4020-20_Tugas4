@@ -1,0 +1,26 @@
+D:\Kuliah\Akademik\Semester 7\Kriptografi\Tugas4\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_gui_endpoints_persist_after_both_processes_restart (test_local_client.LocalClientTests.test_gui_endpoints_persist_after_both_processes_restart) ... ok
+test_parallel_topups_do_not_lose_updates (test_shop.ShopTests.test_parallel_topups_do_not_lose_updates) ... ok
+test_purchase_update_rolls_back_when_history_write_fails (test_shop.ShopTests.test_purchase_update_rolls_back_when_history_write_fails) ... ok
+test_u01_activation_and_balance (test_shop.ShopTests.test_u01_activation_and_balance) ... ok
+test_u02_restart_and_import (test_shop.ShopTests.test_u02_restart_and_import) ... ok
+test_u03_account_isolation (test_shop.ShopTests.test_u03_account_isolation) ... ok
+test_u04_repeated_topup_including_decimals (test_shop.ShopTests.test_u04_repeated_topup_including_decimals) ... ok
+test_u05_discounts_and_history (test_shop.ShopTests.test_u05_discounts_and_history) ... ok
+test_u06_negative_balance (test_shop.ShopTests.test_u06_negative_balance) ... ok
+test_u07_multiplication_depth (test_shop.ShopTests.test_u07_multiplication_depth) ... ok
+test_u08_invalid_input_and_valid_ciphertext_change (test_shop.ShopTests.test_u08_invalid_input_and_valid_ciphertext_change) ... ok
+test_u09_wrong_evaluation_key (test_shop.ShopTests.test_u09_wrong_evaluation_key) ... ok
+test_u10_unknown_account (test_shop.ShopTests.test_u10_unknown_account) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 19.416s
+
+OK
+
+U07 standard, (level, scale) = [(2, 1099511627776.0), (1, 1099511627776.0), (0, 1099511627776.0)], ditolak: scale out of bounds
+
+U07 extended, (level, scale) = [(3, 35184372088832.0), (2, 35184372088832.0), (1, 35184372088832.0), (0, 35184372088832.0)], ditolak: scale out of bounds
+
+U09 Relinearization dengan kunci berbeda menghasilkan 5.584840634379853e+19, acuan 21.0
