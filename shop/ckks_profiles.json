@@ -1,0 +1,4 @@
+{
+  "standard": {"degree": 8192, "modulus_bits": [60, 40, 40, 60], "scale_bits": 40},
+  "extended": {"degree": 16384, "modulus_bits": [60, 45, 45, 45, 60], "scale_bits": 45}
+}
