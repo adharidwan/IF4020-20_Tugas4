@@ -84,3 +84,52 @@ Server diasumsikan *honest-but-curious*. ID akun, produk, kode diskon, katalog, 
 Pengujian U01–U10 mencakup kedua tingkat skala saat evaluasi, akun ganda, input tidak valid, saldo negatif, dan persistensi. Uji tambahan meluncurkan dua layanan HTTP, melakukan restart, mengimpor kunci dari cadangan, dan memuat saldo beserta riwayat. Uji SQLite mencakup topup paralel dan rollback saat penulisan riwayat gagal.
 
 Benchmark menjalankan server tersendiri dengan database sementara. Setiap profil memakai 5 putaran pemanasan dan 30 putaran pengukuran dengan masukan yang sama. Keygen menghitung pembentukan parameter, konteks, dan tiga jenis kunci. `encrypt_ms` menghitung encoding dan enkripsi masukan, `decrypt_ms` menghitung dekripsi dan decoding hasil, `server_eval_ms` menghitung operasi homomorfik, dan `end_to_end_ms` mencakup serialisasi, HTTP, dan penyimpanan. P95 menggunakan *nearest rank*. `accuracy.csv` membandingkan nilai dekripsi sebelum pembulatan dengan acuan `Decimal` pada 5 rangkaian tiap profil. Entri galat relatif dikosongkan saat acuan nol. Data mentah dan ringkasan pengukuran tersimpan di [`test-results/benchmark/`](test-results/benchmark/).
+
+## Bonus SIMD batching
+
+`POST /bills/batch` mengevaluasi beberapa tagihan untuk satu akun. Server membaca katalog dan kunci publik akun. Saldo dan riwayat ditangani oleh layanan pembelian `POST /transact`.
+
+| Bagian | Field | Tipe dan arti |
+|---|---|---|
+| Permintaan | `user_id` | String ID akun yang sudah aktif. Semua slot memakai konteks dan kunci akun ini. |
+| Permintaan | `items` | Array berurutan berisi objek `product_id` dan `discount_id`, keduanya integer dari katalog. |
+| Permintaan | `quantities` | Satu string Base64 berisi satu ciphertext CKKS. Slot `i` berisi kuantitas untuk `items[i]`. |
+| Respons `200` | `user_id`, `count` | ID akun dan jumlah slot yang berisi tagihan. |
+| Respons `200` | `totals` | Satu string Base64 berisi satu ciphertext CKKS. Slot `i` berisi tagihan untuk `items[i]`. |
+
+Ukuran batch minimal satu item. Kapasitas `standard` adalah 4096 slot dan `extended` 8192 slot. Ciphertext masukan menggunakan level data awal dan skala profil akun. Batch kosong, batch melebihi kapasitas akun, ID katalog keliru, atau ciphertext dengan format maupun konteks yang tidak sesuai menghasilkan `400`. Akun belum aktif menghasilkan `404`. SEAL mengisi slot sisa dengan nol saat vektor diencode. Setelah dekripsi, klien mengambil `count` slot pertama dan mengabaikan padding. [Contoh encoder CKKS Microsoft SEAL](https://github.com/microsoft/SEAL/blob/main/native/examples/2_encoders.cpp)
+
+Server membentuk tiga vektor sesuai urutan `items`. Setiap vektor harga, faktor `1 − d`, dan potongan dienkripsi menjadi satu ciphertext dengan public key akun. `evaluate_bill` melakukan dua perkalian ciphertext secara element-wise, masing-masing diikuti relinearization dan rescaling. Pengurangan potongan juga element-wise. Satu eksekusi rangkaian ini menghasilkan seluruh tagihan dalam satu ciphertext.
+
+Aktifkan `akun-demo` melalui GUI, lalu coba helper klien lokal. Helper menerima kuantitas di loopback, mengenkripsi satu vektor, lalu mendekripsi hasil di perangkat yang sama. Slot pertama menghasilkan sekitar Rp22.000 dan slot kedua Rp17.000.
+
+```powershell
+$batch = @{
+    user_id = 'akun-demo'
+    items = @(
+        @{ product_id = 1; discount_id = 3; quantity = 2 }
+        @{ product_id = 2; discount_id = 0; quantity = 1 }
+    )
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8001/local/bills/batch' -ContentType 'application/json' -Body $batch
+```
+
+### Pengujian SIMD
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_simd.py -v
+.\.venv\Scripts\python.exe -m scripts.benchmark_simd --profile standard
+```
+
+Benchmark menguji 2 dan 8 tagihan dengan kuantitas, produk, dan diskon berbeda. Pembanding memakai endpoint yang sama dengan satu slot per permintaan HTTP, secara berurutan. Kedua mode memakai akun, profil, input, dan metode pengukuran yang sama. Setiap kasus memakai 5 pemanasan dan 30 sampel, dengan urutan mode bergantian. `server_eval_ms` diambil dari `Server-Timing` dan dijumlahkan untuk seluruh permintaan pada satu putaran. `end_to_end_ms` menjumlahkan waktu dari pengenkripsian kuantitas sampai dekripsi tagihan pada setiap permintaan. Ukuran dicatat untuk body JSON request dan response serta ciphertext biner dan Base64 yang dipertukarkan. Galat per slot dibandingkan dengan acuan `Decimal` dan hasil satu slot dengan toleransi absolut Rp0,005.
+
+Median hasil pengukuran profil `standard` di Windows.
+
+| Tagihan | Evaluasi server SIMD / satu per satu | End-to-end SIMD / satu per satu | Ciphertext Base64 SIMD / satu per satu |
+|---:|---:|---:|---:|
+| 2 | 6,66 / 13,10 ms | 253,35 / 524,92 ms | 616.876 / 1.233.492 byte |
+| 8 | 6,39 / 53,05 ms | 252,48 / 2.014,20 ms | 616.820 / 4.933.844 byte |
+
+Galat absolut terbesar SIMD adalah Rp0,000153. Pengujian fungsional membandingkan 2 dan 8 slot pada kedua profil, memeriksa padding, menguji batas kapasitas akun, dan memverifikasi saldo serta riwayat setelah evaluasi batch.
+
+Hasil tersedia di [`test-results/simd/standard/`](test-results/simd/standard/). `accuracy.csv` mencatat input, posisi slot, kedua hasil dekripsi, dan galat per slot. `latency.csv` memuat waktu dan ukuran mentah, sedangkan `summary.json` merangkum median dan P95. Untuk mengulang pada profil `extended`, gunakan `--profile extended`.

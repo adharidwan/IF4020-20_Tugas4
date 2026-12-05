@@ -1,0 +1,132 @@
+{
+  "profile": "standard",
+  "degree": 8192,
+  "modulus_bits": [
+    60,
+    40,
+    40,
+    60
+  ],
+  "scale_bits": 40,
+  "slots": 4096,
+  "python": "3.12.10",
+  "tenseal": "0.3.18",
+  "system": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 25 Model 116 Stepping 1, AuthenticAMD",
+  "samples": 30,
+  "warmups": 5,
+  "p95_method": "nearest-rank",
+  "absolute_tolerance_rupiah": "0.005",
+  "batches": {
+    "2": {
+      "batch": {
+        "server_eval_ms": {
+          "median": 6.6599,
+          "p95": 8.1804
+        },
+        "end_to_end_ms": {
+          "median": 253.3526,
+          "p95": 289.3821
+        },
+        "request_json_bytes": {
+          "median": 442060.0,
+          "p95": 442256
+        },
+        "response_json_bytes": {
+          "median": 174986.0,
+          "p95": 174986
+        },
+        "ciphertext_binary_bytes": {
+          "median": 462653.5,
+          "p95": 462800
+        },
+        "ciphertext_base64_bytes": {
+          "median": 616876.0,
+          "p95": 617072
+        }
+      },
+      "single": {
+        "server_eval_ms": {
+          "median": 13.0978,
+          "p95": 15.651900000000001
+        },
+        "end_to_end_ms": {
+          "median": 524.92365,
+          "p95": 564.3111
+        },
+        "request_json_bytes": {
+          "median": 883794.0,
+          "p95": 885646
+        },
+        "response_json_bytes": {
+          "median": 349972.0,
+          "p95": 349972
+        },
+        "ciphertext_binary_bytes": {
+          "median": 925113.0,
+          "p95": 926503
+        },
+        "ciphertext_base64_bytes": {
+          "median": 1233492.0,
+          "p95": 1235344
+        }
+      },
+      "max_batch_absolute_error_rupiah": "0.000064314303"
+    },
+    "8": {
+      "batch": {
+        "server_eval_ms": {
+          "median": 6.389200000000001,
+          "p95": 8.7411
+        },
+        "end_to_end_ms": {
+          "median": 252.47935,
+          "p95": 292.9353
+        },
+        "request_json_bytes": {
+          "median": 442202.0,
+          "p95": 442558
+        },
+        "response_json_bytes": {
+          "median": 174986.0,
+          "p95": 174986
+        },
+        "ciphertext_binary_bytes": {
+          "median": 462611.5,
+          "p95": 462880
+        },
+        "ciphertext_base64_bytes": {
+          "median": 616820.0,
+          "p95": 617176
+        }
+      },
+      "single": {
+        "server_eval_ms": {
+          "median": 53.0478,
+          "p95": 60.4699
+        },
+        "end_to_end_ms": {
+          "median": 2014.1978000000001,
+          "p95": 2240.1555
+        },
+        "request_json_bytes": {
+          "median": 3535052.0,
+          "p95": 3539516
+        },
+        "response_json_bytes": {
+          "median": 1399888.0,
+          "p95": 1399888
+        },
+        "ciphertext_binary_bytes": {
+          "median": 3700359.5,
+          "p95": 3703708
+        },
+        "ciphertext_base64_bytes": {
+          "median": 4933844.0,
+          "p95": 4938308
+        }
+      },
+      "max_batch_absolute_error_rupiah": "0.000152760258"
+    }
+  }
+}

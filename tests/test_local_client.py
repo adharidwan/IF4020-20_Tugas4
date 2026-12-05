@@ -26,6 +26,15 @@ class LocalClientTests(unittest.TestCase):
                         self.assertEqual(active.status_code, 201, active.text[:300])
                         self.assertEqual(active.json()["balance"]["value"], 0)
                         self.assertEqual(http.post("/local/topup", json={**user, "amount": 100_000}).status_code, 200)
+                        batch = http.post("/local/bills/batch", json={**user, "items": [
+                            {"product_id": 1, "discount_id": 3, "quantity": 2},
+                            {"product_id": 2, "discount_id": 0, "quantity": 1},
+                        ]})
+                        self.assertEqual(batch.status_code, 200, batch.text[:300])
+                        self.assertEqual(batch.json()["count"], 2)
+                        self.assertAlmostEqual(batch.json()["totals"][0], 22000, delta=0.005)
+                        self.assertAlmostEqual(batch.json()["totals"][1], 17000, delta=0.005)
+                        self.assertIn("…", batch.json()["ciphertext_preview"])
                         purchase = http.post("/local/transact", json={**user, "product_id": 1,
                                              "discount_id": 3, "quantity": 2})
                         self.assertEqual(purchase.status_code, 201, purchase.text[:300])
