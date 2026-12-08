@@ -1,13 +1,24 @@
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import Mock
 
 import httpx
 
 from scripts.local_process import uvicorn_process
+from shop.client import show_balance
 
 
 class LocalClientTests(unittest.TestCase):
+    def test_negative_balance_warning_uses_unrounded_value(self):
+        wallet = Mock()
+        for amount, is_negative in ((-0.00499, True), (-0.0001, False), (0.00499, False)):
+            with self.subTest(amount=amount):
+                wallet.decrypt.return_value = [amount]
+                balance = show_balance(wallet, "ciphertext")
+                self.assertEqual(balance["value"], 0.0)
+                self.assertEqual(balance["is_negative"], is_negative)
+
     def test_gui_endpoints_persist_after_both_processes_restart(self):
         with TemporaryDirectory() as directory:
             data = Path(directory)
@@ -18,6 +29,7 @@ class LocalClientTests(unittest.TestCase):
                                      SHOP_KEY_DIR=data / "initial-keys") as client:
                     with httpx.Client(base_url=client, timeout=30, trust_env=False) as http:
                         self.assertIn("Toko CKKS", http.get("/").text)
+                        self.assertIn('id="purchase"', http.get("/toko").text)
                         self.assertEqual(http.get("/assets/shop.js").status_code, 200)
                         self.assertEqual(http.get("/local/catalog").status_code, 200)
                         self.assertEqual(http.post("/local/topup", json={**user, "amount": 1},

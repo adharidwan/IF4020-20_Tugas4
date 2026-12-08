@@ -1,6 +1,5 @@
-D:\Kuliah\Akademik\Semester 7\Kriptografi\Tugas4\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
-  from starlette.testclient import TestClient as TestClient  # noqa
 test_gui_endpoints_persist_after_both_processes_restart (test_local_client.LocalClientTests.test_gui_endpoints_persist_after_both_processes_restart) ... ok
+test_negative_balance_warning_uses_unrounded_value (test_local_client.LocalClientTests.test_negative_balance_warning_uses_unrounded_value) ... ok
 test_parallel_topups_do_not_lose_updates (test_shop.ShopTests.test_parallel_topups_do_not_lose_updates) ... ok
 test_purchase_update_rolls_back_when_history_write_fails (test_shop.ShopTests.test_purchase_update_rolls_back_when_history_write_fails) ... ok
 test_u01_activation_and_balance (test_shop.ShopTests.test_u01_activation_and_balance) ... ok
@@ -13,9 +12,12 @@ test_u07_multiplication_depth (test_shop.ShopTests.test_u07_multiplication_depth
 test_u08_invalid_input_and_valid_ciphertext_change (test_shop.ShopTests.test_u08_invalid_input_and_valid_ciphertext_change) ... ok
 test_u09_wrong_evaluation_key (test_shop.ShopTests.test_u09_wrong_evaluation_key) ... ok
 test_u10_unknown_account (test_shop.ShopTests.test_u10_unknown_account) ... ok
+test_profile_capacity_and_invalid_requests (test_simd.SIMDBillingTests.test_profile_capacity_and_invalid_requests) ... ok
+test_quote_preserves_existing_balance_and_purchases (test_simd.SIMDBillingTests.test_quote_preserves_existing_balance_and_purchases) ... ok
+test_two_and_eight_bills_match_single_slot_reference (test_simd.SIMDBillingTests.test_two_and_eight_bills_match_single_slot_reference) ... ok
 
 ----------------------------------------------------------------------
-Ran 13 tests in 19.416s
+Ran 17 tests in 19.863s
 
 OK
 
@@ -23,4 +25,4 @@ U07 standard, (level, scale) = [(2, 1099511627776.0), (1, 1099511627776.0), (0, 
 
 U07 extended, (level, scale) = [(3, 35184372088832.0), (2, 35184372088832.0), (1, 35184372088832.0), (0, 35184372088832.0)], ditolak: scale out of bounds
 
-U09 Relinearization dengan kunci berbeda menghasilkan 5.584840634379853e+19, acuan 21.0
+U09 Relinearization dengan kunci berbeda menghasilkan 1.651010902628345e+19, acuan 21.0

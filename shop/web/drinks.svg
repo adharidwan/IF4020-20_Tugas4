@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- Flat drink illustrations, drawn for Toko CKKS. Outlines use currentColor. -->
+  <symbol id="kopi" viewBox="0 0 120 120">
+    <path d="M60 14v26" stroke="#e2629a" stroke-width="5" stroke-linecap="round" transform="rotate(14 60 40)"/>
+    <path d="M34 36h52l-6 66a6 6 0 0 1-6 5H46a6 6 0 0 1-6-5z" fill="#fffdfb" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M37.6 62h44.8l-3.3 39.6a4 4 0 0 1-4 3.4H44.9a4 4 0 0 1-4-3.4z" fill="#9a6340"/>
+    <path d="M36.2 48h47.6l-1.4 16H37.6z" fill="#f1dfc6"/>
+    <rect x="44" y="40" width="14" height="14" rx="3" fill="#e9f6f9" stroke="currentColor" stroke-width="2" transform="rotate(-10 51 47)"/>
+    <rect x="62" y="44" width="13" height="13" rx="3" fill="#e9f6f9" stroke="currentColor" stroke-width="2" transform="rotate(12 68 50)"/>
+    <path d="M34 36h52l-6 66a6 6 0 0 1-6 5H46a6 6 0 0 1-6-5z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="cokelat" viewBox="0 0 120 120">
+    <path d="M48 26c-4-5 4-9 0-14M62 28c-4-5 4-9 0-14M76 26c-4-5 4-9 0-14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+    <path d="M84 56h6a12 12 0 0 1 0 24h-6" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M30 42h56v44a16 16 0 0 1-16 16H46a16 16 0 0 1-16-16z" fill="#f4a6c4" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="58" cy="42" rx="28" ry="6" fill="#6e3f2e" stroke="currentColor" stroke-width="2.5"/>
+    <rect x="47" y="34" width="11" height="9" rx="3" fill="#fffdfb" stroke="currentColor" stroke-width="2"/>
+    <rect x="60" y="36" width="10" height="8" rx="3" fill="#fffdfb" stroke="currentColor" stroke-width="2"/>
+    <path d="M44 62v20" stroke="#fffdfb" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  </symbol>
+  <symbol id="teh" viewBox="0 0 120 120">
+    <path d="M52 34c-4-5 4-9 0-14M66 34c-4-5 4-9 0-14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" opacity=".55"/>
+    <ellipse cx="60" cy="94" rx="40" ry="8" fill="#fffdfb" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M86 56h4a10 10 0 0 1 0 20h-6" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    <path d="M28 48h60c0 22-12 42-30 42S28 70 28 48z" fill="#fffdfb" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+    <ellipse cx="58" cy="48" rx="30" ry="6" fill="#e6c766" stroke="currentColor" stroke-width="2.5"/>
+    <g transform="translate(66 47)" stroke="currentColor" stroke-width="1.6">
+      <ellipse rx="3.6" ry="6" cy="-5" fill="#fffdfb"/>
+      <ellipse rx="3.6" ry="6" cy="-5" fill="#fffdfb" transform="rotate(72)"/>
+      <ellipse rx="3.6" ry="6" cy="-5" fill="#fffdfb" transform="rotate(144)"/>
+      <ellipse rx="3.6" ry="6" cy="-5" fill="#fffdfb" transform="rotate(216)"/>
+      <ellipse rx="3.6" ry="6" cy="-5" fill="#fffdfb" transform="rotate(288)"/>
+      <circle r="2.6" fill="#f2c94c"/>
+    </g>
+    <path d="M40 60c2 10 7 18 14 22" fill="none" stroke="#a9d8e4" stroke-width="4" stroke-linecap="round"/>
+  </symbol>
+</svg>

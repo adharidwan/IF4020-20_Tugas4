@@ -17,6 +17,8 @@ from .wallet import KeyBundle, KeyVault, Wallet
 
 
 WEB = Path(__file__).with_name("web")
+# Ignore approximation noise near zero without using the display rounding threshold.
+BALANCE_ZERO_TOLERANCE = 0.001  # rupiah
 
 
 class LocalActivation(StrictModel):
@@ -47,7 +49,18 @@ def preview(value: str) -> str:
 
 
 def show_money(wallet: Wallet, ciphertext: str) -> dict:
+    return format_money(wallet.decrypt(ciphertext)[0], ciphertext)
+
+
+def show_balance(wallet: Wallet, ciphertext: str) -> dict:
     amount = wallet.decrypt(ciphertext)[0]
+    return {
+        **format_money(amount, ciphertext),
+        "is_negative": amount < -BALANCE_ZERO_TOLERANCE,
+    }
+
+
+def format_money(amount: float, ciphertext: str) -> dict:
     if not math.isfinite(amount):
         raise InvalidCrypto("Nilai hasil dekripsi berada di luar rentang.")
     shown = round(amount, 2)
@@ -102,6 +115,10 @@ def create_app(server_url: str | None = None, key_directory: Path | str | None =
 
     @app.get("/", include_in_schema=False)
     def home():
+        return FileResponse(WEB / "landing.html")
+
+    @app.get("/toko", include_in_schema=False)
+    def shop_page():
         return FileResponse(WEB / "index.html")
 
     @app.get("/local/catalog")
@@ -116,19 +133,19 @@ def create_app(server_url: str | None = None, key_directory: Path | str | None =
         if wallet.crypto.profile_name != body.profile:
             raise HTTPException(status_code=400, detail="Profil yang dipilih berbeda dari kunci lokal akun ini.")
         result = call_server("POST", "/activate", json=wallet.activation())
-        return {"user_id": body.user_id, "balance": show_money(wallet, result["balance"])}
+        return {"user_id": body.user_id, "balance": show_balance(wallet, result["balance"])}
 
     @app.get("/local/balance")
     def balance(user_id: UserId):
         wallet = load_wallet(user_id)
         result = call_server("GET", "/balance", params={"user_id": user_id})
-        return {"user_id": user_id, "balance": show_money(wallet, result["balance"])}
+        return {"user_id": user_id, "balance": show_balance(wallet, result["balance"])}
 
     @app.post("/local/topup")
     def topup(body: LocalTopup):
         wallet = load_wallet(body.user_id)
         result = call_server("POST", "/topup", json=wallet.topup(body.amount))
-        return {"user_id": body.user_id, "balance": show_money(wallet, result["balance"])}
+        return {"user_id": body.user_id, "balance": show_balance(wallet, result["balance"])}
 
     @app.post("/local/transact", status_code=201)
     def transact(body: LocalPurchase):
@@ -138,7 +155,7 @@ def create_app(server_url: str | None = None, key_directory: Path | str | None =
         return {
             "transaction_id": result["transaction_id"],
             "total": show_money(wallet, result["total"]),
-            "balance": show_money(wallet, result["balance"]),
+            "balance": show_balance(wallet, result["balance"]),
         }
 
     @app.post("/local/bills/batch")

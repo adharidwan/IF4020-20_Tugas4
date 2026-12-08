@@ -1,0 +1,273 @@
+/* Toko CKKS: shared tokens, type, header, buttons, footer.
+   Layout and type lead; the art appears only inside frames. */
+@font-face { font-family: "DM Sans"; src: url("./fonts/dmsans.woff2") format("woff2"); font-weight: 100 1000; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("./fonts/dmmono-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "DM Mono"; src: url("./fonts/dmmono-500.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #f6f4f1;
+  --dots: rgb(23 20 26 / .07);
+  --surface: #fffdfb;
+  --ink: #17141a;
+  --muted: #69626d;
+  --line: #e2dcd8;
+  --line-strong: #cbc2bf;
+  --accent: #e2629a;
+  --accent-ink: #b8336c;
+  --accent-wash: #fbe4ee;
+  --on-ink: #fffdfb;
+  --cipher: #0d6a7f;
+  --vault: #141218;
+  --vault-ink: #ece7ee;
+  --vault-muted: #9b93a0;
+  --vault-line: #2b2830;
+  --vault-cipher: #7fd8ec;
+  --art-alpha: .08;
+  --block: #f4d3e1;
+  --tone-kopi: #efdcc8;
+  --tone-cokelat: #f6d2e0;
+  --tone-teh: #d5ebe9;
+  --danger: #b4233f;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f0e12;
+  --dots: rgb(255 255 255 / .05);
+  --surface: #17151b;
+  --ink: #f1edf2;
+  --muted: #a39ba7;
+  --line: #29262e;
+  --line-strong: #3b3741;
+  --accent: #f28ab5;
+  --accent-ink: #f59cc2;
+  --accent-wash: #2c1823;
+  --on-ink: #17141a;
+  --cipher: #7fd8ec;
+  --vault: #08080a;
+  --vault-ink: #ece7ee;
+  --vault-muted: #8e8693;
+  --vault-line: #232027;
+  --vault-cipher: #7fd8ec;
+  --art-alpha: .13;
+  --block: #2a1521;
+  --tone-kopi: #c9b29b;
+  --tone-cokelat: #d7a4b9;
+  --tone-teh: #a9cfcc;
+  --danger: #ff8a9d;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(var(--dots) 1px, transparent 1.2px) 0 0 / 18px 18px,
+    var(--bg);
+  color: var(--ink);
+  font-family: "DM Sans", system-ui, sans-serif;
+  font-optical-sizing: auto;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  isolation: isolate;
+  overflow-x: clip;
+  transition: background-color .25s, color .25s;
+}
+/* The stage art, barely there, behind everything */
+body::before {
+  position: fixed;
+  inset: -6vh 0;
+  z-index: -1;
+  background: url("./aemeath-glitch.webp") 50% 30% / cover no-repeat;
+  opacity: var(--art-alpha);
+  content: "";
+  pointer-events: none;
+  transform: translate3d(0, calc(var(--scroll, 0) * -0.03px), 0);
+  transition: opacity .25s;
+}
+
+/* Scroll reveal */
+.motion .reveal { opacity: 0; transform: translateY(22px); transition: opacity .7s cubic-bezier(.2, .7, .2, 1) var(--delay, 0ms), transform .7s cubic-bezier(.2, .7, .2, 1) var(--delay, 0ms); }
+.motion .reveal.in { opacity: 1; transform: none; }
+h1, h2, h3, p, figure { margin: 0; }
+::selection { color: var(--ink); background: var(--accent-wash); }
+.container { width: min(1240px, calc(100% - 48px)); margin-inline: auto; }
+.tone-kopi { background: var(--tone-kopi); }
+.tone-cokelat { background: var(--tone-cokelat); }
+.tone-teh { background: var(--tone-teh); }
+.mono, code { font-family: "DM Mono", ui-monospace, Consolas, monospace; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+
+/* Header */
+.site-header { position: sticky; top: 0; z-index: 10; border-bottom: 1px solid transparent; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.site-header .container { display: flex; align-items: center; gap: 28px; min-height: 72px; }
+.wordmark { color: var(--ink); font-size: 1.15rem; font-weight: 650; letter-spacing: -.03em; text-decoration: none; }
+.wordmark span { color: var(--accent); }
+.site-nav { display: flex; gap: 24px; margin-left: auto; }
+.site-nav a { color: var(--muted); font-size: .95rem; text-decoration: none; transition: color .15s; }
+.site-nav a:hover { color: var(--ink); }
+.header-actions { display: flex; align-items: center; gap: 10px; }
+
+.icon-button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.icon-button:hover { border-color: var(--ink); }
+.icon-button svg { width: 18px; height: 18px; }
+#theme-toggle .moon, [data-theme="dark"] #theme-toggle .sun { display: none; }
+[data-theme="dark"] #theme-toggle .moon { display: block; }
+
+/* Buttons */
+.button, button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font: inherit;
+  font-size: .95rem;
+  font-weight: 550;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity .15s, background .15s, color .15s, border-color .15s;
+}
+.button:hover, button:hover { opacity: .86; }
+.button.ghost, button.ghost { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.button.ghost:hover, button.ghost:hover { opacity: 1; border-color: var(--ink); }
+.button.small { min-height: 40px; padding: 0 14px; font-size: .9rem; }
+.button .arrow { transition: transform .15s; }
+.button:hover .arrow { transform: translateX(3px); }
+button:disabled { cursor: wait; opacity: .5; }
+
+/* Footer: one block of colour, one giant word */
+.site-footer {
+  margin-top: 120px;
+  overflow: hidden;
+  background: linear-gradient(rgb(12 10 15 / .2), rgb(12 10 15 / .62)), url("./aemeath-stage.webp") 50% 24% / cover no-repeat, #0c0a0f;
+  color: #fff;
+}
+.site-footer .container { padding-block: clamp(220px, 30vw, 380px) 36px; }
+.footer-word { color: #fff; font-size: clamp(3.6rem, 15.5vw, 14rem); font-weight: 650; letter-spacing: -.06em; line-height: .8; white-space: nowrap; }
+.footer-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; margin-top: 40px; color: rgb(255 255 255 / .78); font-size: .88rem; }
+.footer-row a { color: inherit; }
+
+@media (max-width: 760px) {
+  .container { width: calc(100% - 32px); }
+  .site-nav { display: none; }
+  .header-actions { margin-left: auto; }
+  .site-footer { margin-top: 80px; }
+  .site-footer .container { padding-block: 48px 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Glitch (glitch.js): torn slices with a cyan / pink channel split */
+.glitch-art { position: relative; isolation: isolate; }
+.site-footer { position: relative; }
+.site-footer > .container { position: relative; z-index: 1; }
+.glitch-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-blend-mode: multiply;
+  mix-blend-mode: screen;
+  opacity: 0;
+  pointer-events: none;
+}
+.glitch-layer.a { background-color: #18d6f0; }
+.glitch-layer.b { background-color: #ff4fa3; }
+.keyvisual .glitch-layer { transform: scale(1.1) translateY(var(--pan, 0%)); }
+.glitching > .glitch-layer { opacity: 1; }
+.glitching > .glitch-layer.a { animation: tear-a .46s steps(1) both; }
+.glitching > .glitch-layer.b { animation: tear-b .46s steps(1) both; }
+.glitching > img { animation: flicker .46s steps(1) both; }
+
+@keyframes tear-a {
+  0%   { clip-path: inset(10% 0 74% 0); translate: -14px 0; }
+  16%  { clip-path: inset(52% 0 34% 0); translate: 18px 0; }
+  33%  { clip-path: inset(78% 0 8% 0);  translate: -6px 0; }
+  50%  { clip-path: inset(28% 0 58% 0); translate: 10px 0; }
+  66%  { clip-path: inset(4% 0 90% 0);  translate: -22px 0; }
+  83%  { clip-path: inset(62% 0 30% 0); translate: 6px 0; }
+  100% { clip-path: inset(50% 0 50% 0); translate: 0 0; }
+}
+@keyframes tear-b {
+  0%   { clip-path: inset(40% 0 44% 0); translate: 12px 0; }
+  16%  { clip-path: inset(6% 0 84% 0);  translate: -16px 0; }
+  33%  { clip-path: inset(66% 0 20% 0); translate: 8px 0; }
+  50%  { clip-path: inset(84% 0 4% 0);  translate: -10px 0; }
+  66%  { clip-path: inset(20% 0 70% 0); translate: 20px 0; }
+  83%  { clip-path: inset(46% 0 46% 0); translate: -4px 0; }
+  100% { clip-path: inset(50% 0 50% 0); translate: 0 0; }
+}
+@keyframes flicker {
+  0%, 100% { filter: none; }
+  20% { filter: hue-rotate(-18deg) saturate(1.5); }
+  45% { filter: none; }
+  70% { filter: contrast(1.25) brightness(1.08); }
+}
+
+/* Pixel blocks and scan strips, like a window tearing */
+.glitch-block { position: absolute; z-index: 2; pointer-events: none; animation: blink .46s steps(1) both; }
+.glitch-block.cyan { background: #8fe9f5; }
+.glitch-block.pink { background: #ff9ccc; }
+.glitch-block.lilac { background: #b9a8f0; }
+.glitch-block.paper { background: #fffdfb; }
+.glitch-block.lines { background: repeating-linear-gradient(0deg, #8fe9f5 0 2px, transparent 2px 4px); }
+.glitch-block.lines-pink { background: repeating-linear-gradient(0deg, #ff9ccc 0 2px, transparent 2px 4px); }
+@keyframes blink {
+  0%   { opacity: 1; translate: 0 0; }
+  30%  { opacity: 0; }
+  45%  { opacity: 1; translate: 12px 0; }
+  75%  { opacity: 1; translate: -8px 0; }
+  100% { opacity: 0; }
+}
+
+/* Headlines: two coloured copies, sliced and shifted */
+.glitch-text { position: relative; }
+.glitch-text::before, .glitch-text::after {
+  position: absolute;
+  inset: 0;
+  content: attr(data-text);
+  content: attr(data-text) / "";
+  opacity: 0;
+  pointer-events: none;
+}
+.glitch-text::before { color: #18c4e0; }
+.glitch-text::after { color: #ff4fa3; }
+.glitching.glitch-text::before { opacity: 1; animation: tear-a .46s steps(1) both; }
+.glitching.glitch-text::after { opacity: 1; animation: tear-b .46s steps(1) both; }
+
+/* The faint background art jolts sideways in bands */
+body::after {
+  position: fixed;
+  inset: -6vh 0;
+  z-index: -1;
+  background: url("./aemeath-glitch.webp") 50% 30% / cover no-repeat;
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+}
+.bg-glitching body::after { opacity: calc(var(--art-alpha) * 2.4); animation: tear-a .42s steps(1) both; }
+.bg-glitching body::before { animation: flicker .42s steps(1) both; }

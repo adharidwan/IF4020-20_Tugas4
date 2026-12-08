@@ -1,0 +1,129 @@
+/* Landing: type-led hero, a split portrait, then quiet sections. */
+
+/* Hero */
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: center;
+  gap: clamp(40px, 6vw, 96px);
+  min-height: calc(100svh - 72px);
+  padding-block: 48px 72px;
+}
+.hero h1 {
+  font-size: clamp(4rem, 10vw, 9.2rem);
+  font-weight: 650;
+  letter-spacing: -.065em;
+  line-height: .86;
+}
+.hero h1 span, .how h2 span { color: var(--accent); }
+.lede { max-width: 30ch; margin-top: 32px; color: var(--muted); font-size: clamp(1.1rem, 1.5vw, 1.3rem); line-height: 1.5; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 36px; }
+
+.hero-visual { position: relative; width: min(100%, 460px); justify-self: end; }
+
+/* Split portrait: drawn on the left, Base64 on the right */
+.split {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--vault);
+  box-shadow: 0 1px 0 var(--line), 0 30px 60px -30px rgb(23 20 26 / .45);
+  user-select: none;
+  touch-action: pan-y;
+}
+.split img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.split canvas { position: absolute; inset: 0; width: 100%; height: 100%; clip-path: inset(0 0 0 var(--seam)); }
+.seam { position: absolute; top: 0; bottom: 0; left: var(--seam); width: 1px; background: rgb(255 255 255 / .85); pointer-events: none; }
+.handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: #17141a;
+  box-shadow: 0 4px 14px rgb(0 0 0 / .3);
+  translate: -50% -50%;
+}
+.handle svg { width: 18px; height: 18px; }
+.split input[type="range"] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; }
+.split:has(input:focus-visible) .handle { outline: 2px solid var(--accent-ink); outline-offset: 3px; }
+.split-captions { display: flex; justify-content: space-between; margin-top: 14px; color: var(--muted); font-size: .92rem; }
+
+/* Receipt card, tucked against the portrait */
+.receipt-card {
+  position: absolute;
+  left: -84px;
+  bottom: 64px;
+  width: 236px;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 24px 40px -20px rgb(23 20 26 / .4);
+  font-size: .86rem;
+  rotate: -3deg;
+  animation: bob 6s ease-in-out infinite;
+}
+@keyframes bob { 50% { translate: 0 -8px; } }
+.r-row { display: flex; justify-content: space-between; gap: 12px; padding-block: 5px; }
+.r-row.muted { color: var(--muted); }
+.r-row.total { margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--line-strong); font-weight: 650; }
+.r-row.total .mono { color: var(--accent-ink); }
+.r-cipher { display: block; margin-top: 10px; overflow: hidden; color: var(--cipher); font-size: .68rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Key visual: the festival art, framed wide */
+.keyvisual { margin-bottom: 96px; overflow: hidden; border-radius: 8px; aspect-ratio: 21 / 9; background: var(--vault); }
+.keyvisual img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; transform: scale(1.1) translateY(var(--pan, 0%)); will-change: transform; }
+
+/* How it works */
+.how { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: clamp(32px, 6vw, 96px); padding-block: 96px; scroll-margin-top: 72px; border-top: 1px solid var(--line); }
+.how h2 { max-width: 12ch; font-size: clamp(2.2rem, 4.4vw, 3.8rem); font-weight: 600; letter-spacing: -.045em; line-height: .98; }
+.steps { margin: 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 56px minmax(0, 1fr); column-gap: 16px; padding-block: 26px; border-top: 1px solid var(--line); }
+.steps li:first-child { padding-top: 6px; border-top: 0; }
+.step-num { grid-row: span 2; color: var(--accent); font-size: 2.4rem; font-weight: 300; letter-spacing: -.04em; line-height: 1; }
+.steps h3 { font-size: 1.3rem; font-weight: 600; letter-spacing: -.02em; }
+.steps p { max-width: 46ch; margin-top: 8px; color: var(--muted); line-height: 1.6; }
+
+/* Menu: art in frames, like covers */
+.menu { padding-top: 96px; scroll-margin-top: 72px; border-top: 1px solid var(--line); }
+.menu-head { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+.menu h2 { font-size: clamp(2.2rem, 4.4vw, 3.8rem); font-weight: 600; letter-spacing: -.045em; line-height: 1; }
+.tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(20px, 3vw, 44px); margin-top: 48px; }
+.tile-art {
+  aspect-ratio: 1;
+  border-radius: 4px;
+  display: grid;
+  place-items: center;
+  color: #17141a;
+  transition: transform .4s cubic-bezier(.2, .7, .2, 1);
+}
+.tile-art svg { width: 58%; height: 58%; transition: transform .4s cubic-bezier(.2, .7, .2, 1); }
+.tile:hover .tile-art svg { transform: rotate(-4deg) scale(1.04); }
+.tile:hover .tile-art { transform: translateY(-4px); }
+.tile h3 { margin-top: 16px; font-size: 1.15rem; font-weight: 550; letter-spacing: -.015em; }
+.tile p { margin-top: 4px; color: var(--muted); font-size: .9rem; }
+.codes { margin-top: 40px; color: var(--muted); line-height: 1.7; }
+.codes .mono { color: var(--ink); font-size: .92em; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; min-height: 0; padding-top: 40px; }
+  .hero-visual { justify-self: center; width: min(100%, 420px); margin-top: 16px; }
+  .receipt-card { left: -24px; bottom: 56px; }
+  .how { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .hero h1 { font-size: clamp(3.3rem, 17vw, 5rem); }
+  .hero-visual { width: 100%; }
+  .receipt-card { position: relative; left: auto; bottom: auto; width: auto; margin-top: 20px; rotate: 0deg; }
+  .how, .menu { padding-block: 64px 0; }
+  .tiles { grid-template-columns: 1fr; }
+  .tile-art { aspect-ratio: 16 / 10; }
+  .menu-head { align-items: start; flex-direction: column; }
+}
