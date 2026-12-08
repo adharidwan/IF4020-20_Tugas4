@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Referensi API Toko CKKS</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0 auto; max-width: 62rem; padding: 2rem 1rem 4rem; color: #2c1d30; background: #fffafd; font: 1rem/1.6 system-ui, sans-serif; }
+    h1, h2 { font-family: Georgia, serif; line-height: 1.2; }
+    h1 { font-size: clamp(2.4rem, 7vw, 4rem); margin: 0 0 1rem; }
+    h2 { font-size: 1.75rem; margin-top: 2rem; }
+    a { color: #842650; text-underline-offset: .17em; }
+    header { border-bottom: 1px solid #d9c6d5; padding-bottom: 1rem; }
+    nav ul { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; padding: 0; list-style: none; }
+    .table { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: .94rem; }
+    th, td { padding: .55rem .65rem; border-bottom: 1px solid #e5d4e2; vertical-align: top; }
+    th, pre { background: #f6eaf2; }
+    pre { overflow: auto; padding: 1rem; border-radius: .6rem; }
+    code { color: #693654; }
+    dt { font-weight: 650; }
+    dd { margin: 0 0 .65rem; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Referensi API Toko CKKS</h1>
+  <p>Server menyediakan layanan aktivasi, saldo, pembelian, riwayat, dan perhitungan tagihan. Klien mengenkripsi nilai sensitif sebelum mengirimnya ke server.</p>
+  <a href="openapi.json">Unduh skema OpenAPI (JSON)</a>
+</header>
+
+<nav aria-label="Daftar bagian">
+  <ul>
+    <li><a href="#format">Format data</a></li>
+    <li><a href="#layanan">Layanan</a></li>
+    <li><a href="#batch">Tagihan per kelompok</a></li>
+    <li><a href="#status">Status HTTP</a></li>
+    <li><a href="#contoh">Contoh</a></li>
+  </ul>
+</nav>
+
+<main>
+  <section id="format">
+    <h2>Format data</h2>
+    <p>Kirim permintaan POST dengan <code>Content-Type: application/json</code>. Kirim parameter GET pada <em>query string</em>. URL dasar adalah alamat server toko yang sedang berjalan. Contoh memakai port bawaan 8000 pada perangkat yang sama.</p>
+    <dl>
+      <dt><code>user_id</code> (string)</dt>
+      <dd>ID akun. Panjang 1–64 karakter. Gunakan huruf ASCII, angka, garis bawah, atau tanda hubung.</dd>
+      <dt><code>product_id</code>, <code>discount_id</code>, <code>transaction_id</code> (bilangan bulat)</dt>
+      <dd>ID produk dan diskon berasal dari katalog. ID diskon <code>0</code> berarti tanpa diskon. Server menetapkan ID transaksi saat menyimpan pembelian.</dd>
+      <dt><code>params</code>, <code>public_key</code>, <code>relin_keys</code> (string Base64)</dt>
+      <dd>Parameter CKKS, kunci publik, dan kunci relinerisasi yang berasal dari serialisasi biner SEAL. Simpan kunci rahasia pada perangkat klien.</dd>
+      <dt><code>balance</code>, <code>amount</code>, <code>quantity</code>, <code>metadata</code>, <code>total</code> (string Base64)</dt>
+      <dd>Data terenkripsi CKKS. Klien mengenkripsi nol untuk saldo awal. Tiga posisi pertama pada <code>metadata</code> berisi ID produk, kuantitas, dan ID diskon, secara berurutan. Muat artefak dengan TenSEAL 0.3.18.</dd>
+    </dl>
+  </section>
+
+  <section id="layanan">
+    <h2>Layanan utama</h2>
+    <div class="table" tabindex="0" role="region" aria-label="Kontrak layanan utama">
+      <table>
+        <thead><tr><th scope="col">Metode dan jalur</th><th scope="col">Masukan</th><th scope="col">Keluaran JSON</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>POST /activate</code></th><td><code>user_id</code>, <code>params</code>, <code>public_key</code>, <code>relin_keys</code>, <code>balance</code></td><td><code>201</code>. ID akun, <code>status</code> berisi string <code>active</code>, dan saldo awal.</td></tr>
+          <tr><th scope="row"><code>GET /balance</code></th><td><code>user_id</code></td><td><code>200</code>. <code>user_id</code> dan <code>balance</code>.</td></tr>
+          <tr><th scope="row"><code>POST /topup</code></th><td><code>user_id</code> dan <code>amount</code></td><td><code>200</code>. <code>user_id</code> dan <code>balance</code> setelah pengisian.</td></tr>
+          <tr><th scope="row"><code>POST /transact</code></th><td><code>user_id</code>, <code>product_id</code>, <code>discount_id</code>, <code>quantity</code>, <code>metadata</code></td><td><code>201</code>. <code>transaction_id</code>, <code>total</code>, dan <code>balance</code> setelah pembelian.</td></tr>
+          <tr><th scope="row"><code>GET /transactions</code></th><td><code>user_id</code></td><td><code>200</code>. <code>user_id</code> dan larik <code>transactions</code>. Setiap rekaman berisi <code>transaction_id</code>, <code>metadata</code>, dan <code>total</code>. Rekaman terbaru berada di awal.</td></tr>
+          <tr><th scope="row"><code>GET /catalog</code></th><td>Tanpa masukan</td><td><code>200</code>. Larik <code>products</code> dan <code>discounts</code>. Setiap produk berisi <code>id</code> (bilangan bulat), <code>name</code> (string), dan <code>price</code> (angka). Setiap diskon berisi <code>id</code>, <code>name</code>, <code>rate</code> (angka), dan <code>deduction</code> (angka).</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Permintaan pengisian saldo dan pembelian menambahkan header <code>Server-Timing</code> yang menyatakan durasi evaluasi CKKS dalam milidetik.</p>
+  </section>
+
+  <section id="batch">
+    <h2>Tagihan per kelompok</h2>
+    <p><code>POST /bills/batch</code> menghitung beberapa tagihan dalam satu permintaan. Operasi ini hanya mengembalikan tagihan. Saldo dan riwayat tetap sama.</p>
+    <ul>
+      <li><code>user_id</code> adalah string ID akun aktif.</li>
+      <li><code>items</code> adalah larik berurutan yang berisi objek dengan <code>product_id</code> dan <code>discount_id</code>.</li>
+      <li><code>quantities</code> adalah satu string Base64. Setiap posisi pada data terenkripsi berisi kuantitas untuk entri pada urutan yang sama.</li>
+    </ul>
+    <p>Gunakan sedikitnya satu entri. Profil <code>standard</code> menampung 4096 entri. Profil <code>extended</code> menampung 8192 entri. Pengode CKKS mengisi posisi yang tidak dipakai dengan nol. Kirim kuantitas pada level awal dan skala sesuai profil akun.</p>
+    <p>Respons <code>200</code> berisi <code>user_id</code> (string), <code>count</code> (bilangan bulat), dan <code>totals</code> (satu string Base64). Setelah dekripsi, baca sebanyak <code>count</code> nilai pertama. Urutan tagihan sama dengan urutan <code>items</code>.</p>
+    <p>Contoh struktur permintaan untuk dua tagihan. Ganti teks dalam tanda sudut dengan hasil enkripsi vektor kuantitas.</p>
+    <pre><code>{
+  "user_id": "akun-demo",
+  "items": [
+    {"product_id": 1, "discount_id": 3},
+    {"product_id": 2, "discount_id": 0}
+  ],
+  "quantities": "&lt;Base64 hasil enkripsi [2, 1]&gt;"
+}</code></pre>
+    <p>Dengan katalog bawaan, kedua nilai setelah dekripsi mendekati Rp22.000 dan Rp17.000.</p>
+  </section>
+
+  <section id="status">
+    <h2>Status HTTP</h2>
+    <ul>
+      <li><code>200</code> berarti permintaan berhasil.</li>
+      <li><code>201</code> berarti server membuat akun atau rekaman pembelian.</li>
+      <li><code>400</code> berarti struktur, tipe, data katalog, atau artefak CKKS tidak valid. Batas kapasitas kelompok juga menghasilkan status ini.</li>
+      <li><code>404</code> berarti akun belum aktif.</li>
+      <li><code>409</code> berarti ID akun sudah terdaftar.</li>
+    </ul>
+    <p>Respons kesalahan memuat <code>detail</code> (string). Permintaan yang ditolak tidak mengubah saldo atau riwayat.</p>
+  </section>
+
+  <section id="contoh">
+    <h2>Contoh pembelian</h2>
+    <p>Jalankan server toko. Simpan cuplikan berikut sebagai berkas Python pada akar repositori, lalu jalankan dengan lingkungan Python proyek. Contoh membuat ID uji yang baru, mengisi saldo, membeli dua Kopi Susu, dan mendekripsi saldo. Nilai dekripsi dihitung di perangkat yang menjalankan skrip.</p>
+    <pre><code>from uuid import uuid4
+
+import httpx
+
+from shop.wallet import KeyBundle, Wallet
+
+wallet = Wallet(KeyBundle.generate(f"doc-{uuid4().hex}", "standard"))
+
+with httpx.Client(base_url="http://127.0.0.1:8000", timeout=30) as http:
+    for route, body in [
+        ("/activate", wallet.activation()),
+        ("/topup", wallet.topup(100_000)),
+        ("/transact", wallet.purchase(1, 3, 2)),
+    ]:
+        response = http.post(route, json=body)
+        response.raise_for_status()
+
+print(round(wallet.decrypt(response.json()["total"])[0], 2))    # 22000.0
+print(round(wallet.decrypt(response.json()["balance"])[0], 2))  # 78000.0</code></pre>
+  </section>
+</main>
+</body>
+</html>

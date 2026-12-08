@@ -1,17 +1,54 @@
 # Toko CKKS
 
-Simulasi toko daring IF4020. Klien mengenkripsi saldo awal, topup, kuantitas, dan metadata. Server menghitung tagihan dan memperbarui saldo langsung pada ciphertext. Peramban menampilkan hasil dekripsi beserta potongan Base64 melalui klien lokal.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/landing-dark.webp">
+  <img src="docs/screenshots/landing-light.webp" alt="The Toko CKKS landing page. The headline sits beside a portrait of Aemeath, drawn on one side and written in Base64 characters on the other.">
+</picture>
 
-## Menjalankan di Windows
+Toko CKKS is an online shop simulation for the IF4020 cryptography course. It uses Cheon–Kim–Kim–Song (CKKS) encryption. CKKS lets the server calculate with encrypted numbers. The client decrypts the results on the user's device.
 
-Gunakan Python 3.12 64-bit. Buat lingkungan lokal dan pasang dependensi.
+The shop sells three drinks. The server computes each bill and updates the balance without seeing either amount. Only the browser on the user's device shows the decrypted numbers.
 
-```powershell
-uv venv --python 3.12 .venv
-uv pip install --python .\.venv\Scripts\python.exe -r requirements.txt
+## How it works
+
+The application runs as two processes. The local client runs on the user's device. It holds the secret key, encrypts input, and decrypts results. The shop server stores and computes ciphertexts.
+
+```mermaid
+flowchart LR
+  subgraph device["User's device"]
+    browser["Browser"] <--> client["Local client :8001<br/>secret key"]
+  end
+  subgraph store["Shop server :8000"]
+    server["CKKS evaluation<br/>public key, relinearization keys"] <--> db[("SQLite<br/>ciphertexts")]
+  end
+  client -- "encrypted amount, quantity and metadata" --> server
+  server -- "encrypted bill and balance" --> client
 ```
 
-Jalankan server toko dan proses klien di dua terminal dari akar repositori.
+| Data | Who can read it |
+| --- | --- |
+| Secret key | The user's device only |
+| Public key and relinearization keys | The device and the server |
+| Balance, top-up amount, quantity, bill, and purchase metadata | The device only. The server stores them as ciphertexts and computes the bill and balance without decrypting. |
+| Account ID, product ID, discount code, catalog, and request timing and size | The device and the server |
+
+## Requirements
+
+- Python 3.12 (64-bit)
+- A web browser
+
+The application uses FastAPI for HTTP, Uvicorn to run the two processes, HTTPX to send requests, Pydantic to check data types, and SQLite to store data. It uses HTML, CSS, and JavaScript for the web interface. See [the dependency file](requirements.txt) for package versions.
+
+## Install and start
+
+Run these commands from the repository root. Use two terminals to run the server and client.
+
+### Windows PowerShell
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
 
 ```powershell
 # Terminal 1
@@ -21,115 +58,132 @@ Jalankan server toko dan proses klien di dua terminal dari akar repositori.
 .\.venv\Scripts\python.exe -m uvicorn shop.client:app --host 127.0.0.1 --port 8001
 ```
 
-Buka [GUI klien](http://127.0.0.1:8001/). Dokumentasi Swagger dapat dibuka di [server toko](http://127.0.0.1:8000/docs).
+### Linux and macOS
 
-1. Masukkan ID baru, pilih profil, lalu klik **Aktifkan akun**.
-2. Topup Rp100.000. Pilih Kopi Susu, kuantitas 2, dan diskon `KOMBO`, lalu klik **Beli**. Tagihan sekitar Rp22.000 dan saldo sekitar Rp78.000.
-3. Klik **Cek saldo** atau **Muat riwayat** untuk membaca data yang tersimpan di server.
-4. Gunakan **Ekspor kunci** untuk mencadangkan berkas `account-<user_id>.ckks.json`. Gunakan **Impor kunci** saat membuka akun dari klien baru. Berkas ekspor memuat secret key lokal.
-
-Klien menyimpan kunci di `client-data/` dan server menyimpan SQLite di `server-data/shop.db`. Atur `SHOP_KEY_DIR`, `SHOP_DB`, atau `SHOP_SERVER_URL` untuk memilih lokasi lain. Aplikasi mendukung beberapa akun dengan pasangan kunci terpisah. GUI menerima topup hingga Rp100.000 per pengisian dan kuantitas hingga 10 per pembelian untuk skenario demo. Simulasi menerima pembelian dengan saldo negatif dan menampilkannya setelah dekripsi.
-
-## Kontrak REST server toko
-
-Body berupa JSON. Parameter, public key, relin key, dan ciphertext berupa string Base64 standar dari serialisasi biner SEAL. `user_id` adalah string 1–64 karakter dari huruf ASCII, angka, `_`, atau `-`. ID produk dan diskon berupa bilangan bulat katalog. Diskon `0` berarti tanpa diskon.
-
-| Metode dan rute | Permintaan | Respons berhasil |
-|---|---|---|
-| `POST /activate` | `user_id`, `params`, `public_key`, `relin_keys`, `balance` | `201`, `user_id`, `status`, `balance` |
-| `GET /balance` | Query `user_id` | `200`, `user_id`, `balance` |
-| `POST /topup` | `user_id`, `amount` | `200`, `user_id`, `balance` |
-| `POST /transact` | `user_id`, `product_id`, `discount_id`, `quantity`, `metadata` | `201`, `transaction_id`, `total`, `balance` |
-| `GET /transactions` | Query `user_id` | `200`, `user_id`, `transactions` berisi `transaction_id`, `metadata`, `total` |
-| `GET /catalog` | — | `200`, produk, harga, serta aturan diskon publik |
-
-`amount`, `quantity`, `metadata`, `total`, dan `balance` adalah ciphertext. Metadata menyimpan tiga slot `[product_id, quantity, discount_id]`. Perubahan saldo, catatan topup, kuantitas, metadata, dan tagihan disimpan sebagai BLOB. Perubahan saldo dan penulisan catatan dilakukan dalam satu transaksi SQLite. Skema disiapkan saat server mulai dari [`shop/schema.sql`](shop/schema.sql) dan katalog dimuat dari [`shop/catalog.json`](shop/catalog.json).
-
-Contoh bentuk body `POST /transact` dengan dua nilai Base64 disingkat untuk dibaca.
-
-```json
-{
-  "user_id": "demo-gui",
-  "product_id": 1,
-  "discount_id": 3,
-  "quantity": "<Base64 ciphertext kuantitas>",
-  "metadata": "<Base64 ciphertext metadata>"
-}
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 ```
 
-Masukan rusak menghasilkan `400`, akun yang belum aktif `404`, dan aktivasi ulang `409`. Topup dan pembelian menyertakan `Server-Timing: ckks;dur=...` untuk durasi evaluasi homomorfik dalam milidetik.
+```sh
+# Terminal 1
+.venv/bin/python -m uvicorn shop.server:app --host 127.0.0.1 --port 8000
 
-## Profil dan evaluasi CKKS
+# Terminal 2
+.venv/bin/python -m uvicorn shop.client:app --host 127.0.0.1 --port 8001
+```
 
-Implementasi menggunakan [TenSEAL 0.3.18](https://pypi.org/project/tenseal/0.3.18/) melalui binding [`tenseal.sealapi`](https://github.com/OpenMined/TenSEAL) ke Microsoft SEAL. Kedua profil memakai NTT bawaan, key switching, dan validasi keamanan `TC128`. Konfigurasinya terdapat di [`shop/ckks_profiles.json`](shop/ckks_profiles.json).
+## Use the shop
 
-| Profil | N | Bit modulus koefisien | Skala | Level data awal → level tagihan |
-|---|---:|---|---:|---|
+1. Open the browser on the device that runs the client. Go to port 8001 on `127.0.0.1`. The landing page explains the flow. Click **Open the shop** to open the shop at `/toko`. The sun or moon button in the header switches between the light and dark themes.
+2. Enter a new user ID. Select a profile. Click **Activate**.
+3. Enter `100000`. Click **Top up**.
+4. Select **Kopi Susu**. Enter a quantity of `2`. Select **KOMBO**. Click **Pay with encrypted balance**. The bill is approximately Rp22,000. The remaining balance is approximately Rp78,000.
+5. Click **Refresh** next to the balance to read the current balance. Click **Load history** to read purchase history. The client shows decrypted values and excerpts of the encrypted data.
+
+![The shop after the purchase. The balance shows Rp 78.000. The receipt shows Kopi Susu × 2 with KOMBO, a Rp 22.000 charge, and the ciphertexts that the server sees.](docs/screenshots/shop-light.webp)
+
+The receipt on the right shows two views. The top shows the decrypted values on the device. The bottom shows the Base64 ciphertexts that the server stores. The report uses the same state as Figure 4.1 ([`test-results/gui-transaksi.png`](test-results/gui-transaksi.png)).
+
+Click **Export keys** to save a backup. The file name is `account-<user_id>.ckks.json`. Keep this file on your device because it contains the secret key. Click **Import keys** to restore the account from that file. Each account has its own keys.
+
+The client accepts up to Rp100,000 per deposit and up to 10 units per purchase. A purchase can make the balance negative. The client shows the negative-balance warning if the decrypted result is below −Rp0.001. The displayed amount uses two decimal places.
+
+| Variable | Default | Function |
+| --- | --- | --- |
+| `SHOP_KEY_DIR` | `client-data/` | Directory for client keys |
+| `SHOP_DB` | `server-data/shop.db` | File for the server database |
+| `SHOP_SERVER_URL` | `http://127.0.0.1:8000` | Server address used by the client |
+
+The server reads the [catalog and discounts](shop/catalog.json) and creates the database from the [SQLite schema](shop/schema.sql).
+
+## Screenshots
+
+The web interface uses English and has light and dark themes. The theme follows the system setting until the user picks one. All motion stops when the system requests reduced motion.
+
+| Shop, dark theme | Phone views |
+| --- | --- |
+| ![The shop after the same purchase in the dark theme](docs/screenshots/shop-dark.webp) | ![The landing page and the shop on a phone](docs/screenshots/phones.webp) |
+
+![The landing page sections: three steps that explain the encryption flow, and the drink menu with illustrated tiles](docs/screenshots/landing-sections.webp)
+
+Every few seconds, one artwork or headline glitches for less than half a second. Slices shift sideways with a cyan and pink channel split. The image below shows one frame of that effect.
+
+![One frame of the glitch effect on the landing page](docs/screenshots/glitch.webp)
+
+## Server API
+
+The [API reference](docs/api/index.html) gives the data types, examples, and error responses. To open the interactive Swagger reference, start the server and open `/docs` on its address.
+
+| Service | Method and path | Input | Success response |
+| --- | --- | --- | --- |
+| Activate | `POST /activate` | `user_id`, `params`, `public_key`, `relin_keys`, `balance` | `201`: `user_id`, `status`, `balance` |
+| CheckBalance | `GET /balance` | Query parameter `user_id` | `200`: `user_id`, `balance` |
+| Topup | `POST /topup` | `user_id`, `amount` | `200`: `user_id`, `balance` |
+| Transact | `POST /transact` | `user_id`, `product_id`, `discount_id`, `quantity`, `metadata` | `201`: `transaction_id`, `total`, `balance` |
+| GetTransact | `GET /transactions` | Query parameter `user_id` | `200`: `user_id`, list of purchases with `transaction_id`, `metadata`, and `total` |
+| Catalog | `GET /catalog` | None | `200`: `products`, `discounts` |
+| Batch billing | `POST /bills/batch` | `user_id`, `items`, `quantities` | `200`: `user_id`, `count`, `totals` |
+
+For POST requests, send JSON. Use standard Base64 strings for the serialized SEAL keys, parameters, and encrypted data. The three positions in the encrypted `metadata` vector contain the product ID, quantity, and discount ID, in that order. Discount ID `0` means no discount.
+
+The API returns `400` for invalid input, `404` for an inactive account, and `409` for a duplicate activation. The server stores encrypted data in binary form. Each successful purchase writes the new balance and the history record in one database transaction.
+
+## CKKS parameters and calculation
+
+The application uses [TenSEAL 0.3.18](https://pypi.org/project/tenseal/0.3.18/). The `tenseal.sealapi` module gives Python access to [Microsoft SEAL](https://github.com/microsoft/SEAL). The library uses the Number Theoretic Transform (NTT). Both profiles use SEAL's `TC128` security check. See the [profile configuration](shop/ckks_profiles.json).
+
+| Profile | Polynomial degree | Modulus sizes (bits) | Scale | Initial level → bill level |
+| --- | ---: | --- | ---: | --- |
 | `standard` | 8192 | 60, 40, 40, 60 | 2⁴⁰ | 2 → 0 |
 | `extended` | 16384 | 60, 45, 45, 45, 60 | 2⁴⁵ | 3 → 1 |
 
-Server melakukan `encrypt(p) × encrypt(q)`, lalu `× encrypt(1 − d)`, kemudian mengurangi `encrypt(k)`. Keduanya memanggil `multiply_inplace`, `relinearize_inplace`, dan `rescale_to_next_inplace`. Skala harga dan faktor diskon dipilih sama dengan prima yang dibuang pada tahap rescale terkait. Ini mengembalikan skala hasil ke skala profil. `mod_switch_to_inplace` menyamakan level faktor diskon, potongan tetap, saldo, dan topup saat diperlukan. Alurnya mengikuti aturan level dan skala dari [contoh CKKS Microsoft SEAL](https://github.com/microsoft/SEAL/blob/main/native/examples/5_ckks_basics.cpp).
+The server calculates **unit price × quantity × (1 − discount rate) − fixed deduction**. It encrypts the three catalog values under the account's public key. For each multiplication it calls `multiply_inplace`, `relinearize_inplace`, and `rescale_to_next_inplace`. Relinearization reduces the size of the multiplication result. Rescaling reduces its scale and removes one modulus prime. The price and discount factor use that prime as their scale so each result returns to the profile scale. The server calls `mod_switch_to_inplace` to put operands at the same level before it combines them. See the [SEAL CKKS example](https://github.com/microsoft/SEAL/blob/main/native/examples/5_ckks_basics.cpp).
 
-Berkas kunci JSON memakai `format_version: 1` dan `library: "tenseal-0.3.18"`. Bindings menyimpan serta memuat artefak dengan `save` dan `load` bawaan SEAL. Gunakan versi TenSEAL yang dipatok untuk membuka artefak. GUI memulihkan ID ke integer terdekat dengan toleransi `0,001` dan membulatkan tampilan uang ke dua desimal. Untuk profil `standard`, satu prima 60-bit di level akhir dan skala 2⁴⁰ membatasi magnitudo saldo. Gunakan saldo dan tagihan jauh di bawah Rp524.288 pada rangkaian demo profil tersebut.
+The backup file uses `format_version: 1` and `library: "tenseal-0.3.18"`. The application uses SEAL's native `save` and `load` functions. Use the pinned version to read existing backup files. The client rounds decrypted IDs to the nearest integer and checks an absolute tolerance of 0.001. For the `standard` demonstration, keep amounts well below Rp524,288 as a conservative margin at the final modulus level.
 
-Server diasumsikan *honest-but-curious*. ID akun, produk, kode diskon, katalog, jumlah permintaan, waktu, dan ukuran payload bisa diamati. Secret key dibuat dan dibuka pada klien lokal. Validasi konteks memeriksa parameter dan bentuk ciphertext. Relin key yang keliru masih mungkin lolos validasi format dan menghasilkan angka keliru. Kerahasiaan CKKS dan keutuhan hasil memerlukan jaminan yang berbeda. Simulasi memakai ID akun untuk pemisahan data dan mengandalkan lingkungan demo tepercaya untuk akses. Replay dapat mengulangi mutasi dan rollback dapat memulihkan versi riwayat lama. Penanganannya memerlukan identitas permintaan atau urutan dan status tepercaya di klien.
+The server uses the public key and the relinearization key. The secret key stays with the client. The server can see account IDs, product IDs, discount codes, the catalog, and request counts, timing, and sizes. The simulation assumes that the server follows the calculation rules. A valid data format alone gives no guarantee of the correct key or unchanged data. The API uses IDs to select account data in a trusted demonstration environment. A repeated request can repeat a change. Restoring an old database can restore old account data.
 
-## Pengujian dan benchmark
+<a id="pengujian-dan-benchmark"></a>
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
-.\.venv\Scripts\python.exe -m scripts.benchmark --output test-results/benchmark
+## Run the tests
+
+Use the same Python executable that you used to start the shop. In these commands, `python` refers to that executable.
+
+```sh
+python -m unittest discover -s tests -v
+python -m scripts.benchmark --output test-results/benchmark
+python -m scripts.benchmark_simd --profile standard
 ```
 
-Pengujian U01–U10 mencakup kedua tingkat skala saat evaluasi, akun ganda, input tidak valid, saldo negatif, dan persistensi. Uji tambahan meluncurkan dua layanan HTTP, melakukan restart, mengimpor kunci dari cadangan, dan memuat saldo beserta riwayat. Uji SQLite mencakup topup paralel dan rollback saat penulisan riwayat gagal.
+The tests cover U01–U10, restarts, key import, simultaneous deposits, and database rollback. The benchmark uses a separate server and a temporary database. It uses five warm-up runs and 30 measured runs for each profile. It records key generation, client encryption and decryption, server evaluation, total request time, and serialized data sizes. The 95th percentile (P95) is the sample at position `ceil(0.95 × number of samples)` in sorted order.
 
-Benchmark menjalankan server tersendiri dengan database sementara. Setiap profil memakai 5 putaran pemanasan dan 30 putaran pengukuran dengan masukan yang sama. Keygen menghitung pembentukan parameter, konteks, dan tiga jenis kunci. `encrypt_ms` menghitung encoding dan enkripsi masukan, `decrypt_ms` menghitung dekripsi dan decoding hasil, `server_eval_ms` menghitung operasi homomorfik, dan `end_to_end_ms` mencakup serialisasi, HTTP, dan penyimpanan. P95 menggunakan *nearest rank*. `accuracy.csv` membandingkan nilai dekripsi sebelum pembulatan dengan acuan `Decimal` pada 5 rangkaian tiap profil. Entri galat relatif dikosongkan saat acuan nol. Data mentah dan ringkasan pengukuran tersimpan di [`test-results/benchmark/`](test-results/benchmark/).
+Each profile has five accuracy sequences. The benchmark compares decrypted values with exact decimal calculations before display rounding. The absolute tolerance is Rp0.005. The relative error is undefined when the reference is zero. See the [test files](tests/), [functional test log](test-results/functional.txt), and [raw measurements](test-results/benchmark/).
 
-## Bonus SIMD batching
+## Batch billing
 
-`POST /bills/batch` mengevaluasi beberapa tagihan untuk satu akun. Server membaca katalog dan kunci publik akun. Saldo dan riwayat ditangani oleh layanan pembelian `POST /transact`.
+`POST /bills/batch` packs multiple quantities into one ciphertext. Each slot is one position in the encrypted vector. Slot order follows the `items` list. Each slot uses the same two multiplications as a regular bill. The batch operation leaves the balance and history unchanged.
 
-| Bagian | Field | Tipe dan arti |
-|---|---|---|
-| Permintaan | `user_id` | String ID akun yang sudah aktif. Semua slot memakai konteks dan kunci akun ini. |
-| Permintaan | `items` | Array berurutan berisi objek `product_id` dan `discount_id`, keduanya integer dari katalog. |
-| Permintaan | `quantities` | Satu string Base64 berisi satu ciphertext CKKS. Slot `i` berisi kuantitas untuk `items[i]`. |
-| Respons `200` | `user_id`, `count` | ID akun dan jumlah slot yang berisi tagihan. |
-| Respons `200` | `totals` | Satu string Base64 berisi satu ciphertext CKKS. Slot `i` berisi tagihan untuk `items[i]`. |
+The `standard` profile has 4096 slots. The `extended` profile has 8192 slots. The encoder fills unused slots with zeros. Read only the first `count` results. The server returns `400` for an empty batch or a batch that exceeds the account's capacity. The [API reference](docs/api/index.html#batch) gives the request and response example.
 
-Ukuran batch minimal satu item. Kapasitas `standard` adalah 4096 slot dan `extended` 8192 slot. Ciphertext masukan menggunakan level data awal dan skala profil akun. Batch kosong, batch melebihi kapasitas akun, ID katalog keliru, atau ciphertext dengan format maupun konteks yang tidak sesuai menghasilkan `400`. Akun belum aktif menghasilkan `404`. SEAL mengisi slot sisa dengan nol saat vektor diencode. Setelah dekripsi, klien mengambil `count` slot pertama dan mengabaikan padding. [Contoh encoder CKKS Microsoft SEAL](https://github.com/microsoft/SEAL/blob/main/native/examples/2_encoders.cpp)
+The benchmark compares one batch with the same bills sent one at a time. It uses the same account, inputs, and timing method for both. The [SIMD results](test-results/simd/standard/) give the raw measurements, median, P95, transferred sizes, and error per slot. To repeat the benchmark on the other profile, use `--profile extended`.
 
-Server membentuk tiga vektor sesuai urutan `items`. Setiap vektor harga, faktor `1 − d`, dan potongan dienkripsi menjadi satu ciphertext dengan public key akun. `evaluate_bill` melakukan dua perkalian ciphertext secara element-wise, masing-masing diikuti relinearization dan rescaling. Pengurangan potongan juga element-wise. Satu eksekusi rangkaian ini menghasilkan seluruh tagihan dalam satu ciphertext.
+## Project layout
 
-Aktifkan `akun-demo` melalui GUI, lalu coba helper klien lokal. Helper menerima kuantitas di loopback, mengenkripsi satu vektor, lalu mendekripsi hasil di perangkat yang sama. Slot pertama menghasilkan sekitar Rp22.000 dan slot kedua Rp17.000.
+| Path | Contents |
+| --- | --- |
+| [`shop/server.py`](shop/server.py) | Shop server API and SQLite storage |
+| [`shop/client.py`](shop/client.py) | Local client API that serves the web interface |
+| [`shop/crypto.py`](shop/crypto.py) | CKKS evaluation, serialization, and backup files |
+| [`shop/wallet.py`](shop/wallet.py) | Client-side key handling, encryption, and decryption |
+| [`shop/web/`](shop/web/) | Landing page (`/`), shop (`/toko`), styles, scripts, fonts, and artwork |
+| [`scripts/`](scripts/) | Benchmarks |
+| [`tests/`](tests/) | Functional, client, and SIMD tests |
+| [`test-results/`](test-results/) | Test log, benchmark data, and the GUI figure |
+| [`docs/`](docs/) | API reference and screenshots |
 
-```powershell
-$batch = @{
-    user_id = 'akun-demo'
-    items = @(
-        @{ product_id = 1; discount_id = 3; quantity = 2 }
-        @{ product_id = 2; discount_id = 0; quantity = 1 }
-    )
-} | ConvertTo-Json -Depth 4
-Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:8001/local/bills/batch' -ContentType 'application/json' -Body $batch
-```
+## Documentation and artwork
 
-### Pengujian SIMD
+The [API reference](docs/api/index.html) is published to GitHub Pages by the [workflow](.github/workflows/api-docs.yml). The store API returns Indonesian error messages. The web interface shows them in English.
 
-```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests -p test_simd.py -v
-.\.venv\Scripts\python.exe -m scripts.benchmark_simd --profile standard
-```
-
-Benchmark menguji 2 dan 8 tagihan dengan kuantitas, produk, dan diskon berbeda. Pembanding memakai endpoint yang sama dengan satu slot per permintaan HTTP, secara berurutan. Kedua mode memakai akun, profil, input, dan metode pengukuran yang sama. Setiap kasus memakai 5 pemanasan dan 30 sampel, dengan urutan mode bergantian. `server_eval_ms` diambil dari `Server-Timing` dan dijumlahkan untuk seluruh permintaan pada satu putaran. `end_to_end_ms` menjumlahkan waktu dari pengenkripsian kuantitas sampai dekripsi tagihan pada setiap permintaan. Ukuran dicatat untuk body JSON request dan response serta ciphertext biner dan Base64 yang dipertukarkan. Galat per slot dibandingkan dengan acuan `Decimal` dan hasil satu slot dengan toleransi absolut Rp0,005.
-
-Median hasil pengukuran profil `standard` di Windows.
-
-| Tagihan | Evaluasi server SIMD / satu per satu | End-to-end SIMD / satu per satu | Ciphertext Base64 SIMD / satu per satu |
-|---:|---:|---:|---:|
-| 2 | 6,66 / 13,10 ms | 253,35 / 524,92 ms | 616.876 / 1.233.492 byte |
-| 8 | 6,39 / 53,05 ms | 252,48 / 2.014,20 ms | 616.820 / 4.933.844 byte |
-
-Galat absolut terbesar SIMD adalah Rp0,000153. Pengujian fungsional membandingkan 2 dan 8 slot pada kedua profil, memeriksa padding, menguji batas kapasitas akun, dan memverifikasi saldo serta riwayat setelah evaluasi batch.
-
-Hasil tersedia di [`test-results/simd/standard/`](test-results/simd/standard/). `accuracy.csv` mencatat input, posisi slot, kedua hasil dekripsi, dan galat per slot. `latency.csv` memuat waktu dan ukuran mentah, sedangkan `summary.json` merangkum median dan P95. Untuk mengulang pada profil `extended`, gunakan `--profile extended`.
+The interface uses four Aemeath wallpapers: the portrait, the festival night, the stage, and the glitch stage. Aemeath and *Wuthering Waves* belong to Kuro Games. The artwork is used as fan art. The drink illustrations were drawn for this project. The interface uses [DM Sans](shop/web/fonts/OFL-DMSans.txt) and [DM Mono](shop/web/fonts/OFL-DMMono.txt) under the SIL Open Font License.

@@ -1,0 +1,557 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Toko CKKS",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/catalog": {
+      "get": {
+        "summary": "Katalog publik",
+        "operationId": "catalog_catalog_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/activate": {
+      "post": {
+        "summary": "Activate",
+        "operationId": "activate_activate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Activation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActivationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan atau artefak CKKS tidak valid"
+          },
+          "409": {
+            "description": "ID akun telah terdaftar"
+          }
+        }
+      }
+    },
+    "/balance": {
+      "get": {
+        "summary": "CheckBalance",
+        "operationId": "balance_balance_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan atau artefak CKKS tidak valid"
+          },
+          "404": {
+            "description": "Akun tidak ditemukan"
+          }
+        }
+      }
+    },
+    "/topup": {
+      "post": {
+        "summary": "Topup",
+        "operationId": "topup_topup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Topup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BalanceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan atau artefak CKKS tidak valid"
+          },
+          "404": {
+            "description": "Akun tidak ditemukan"
+          }
+        }
+      }
+    },
+    "/transact": {
+      "post": {
+        "summary": "Transact",
+        "operationId": "transact_transact_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Purchase"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan atau artefak CKKS tidak valid"
+          },
+          "404": {
+            "description": "Akun tidak ditemukan"
+          }
+        }
+      }
+    },
+    "/bills/batch": {
+      "post": {
+        "summary": "Hitung tagihan SIMD",
+        "operationId": "batch_bill_bills_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchBill"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchBillResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan atau artefak CKKS tidak valid"
+          },
+          "404": {
+            "description": "Akun tidak ditemukan"
+          },
+          "default": {
+            "description": "Kesalahan lain saat memproses batch"
+          }
+        }
+      }
+    },
+    "/transactions": {
+      "get": {
+        "summary": "GetTransact",
+        "operationId": "transactions_transactions_get",
+        "parameters": [
+          {
+            "name": "user_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+              "title": "User Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoryResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Masukan atau artefak CKKS tidak valid"
+          },
+          "404": {
+            "description": "Akun tidak ditemukan"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Activation": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "params": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Params"
+          },
+          "public_key": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Public Key"
+          },
+          "relin_keys": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Relin Keys"
+          },
+          "balance": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Balance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "params",
+          "public_key",
+          "relin_keys",
+          "balance"
+        ],
+        "title": "Activation"
+      },
+      "ActivationResult": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "balance": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Balance"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "balance",
+          "status"
+        ],
+        "title": "ActivationResult"
+      },
+      "BalanceResult": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "balance": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Balance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "balance"
+        ],
+        "title": "BalanceResult"
+      },
+      "BatchBill": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BillItem"
+            },
+            "type": "array",
+            "maxItems": 8192,
+            "minItems": 1,
+            "title": "Items",
+            "description": "Urutan item menentukan urutan slot."
+          },
+          "quantities": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Quantities",
+            "description": "Satu ciphertext CKKS dengan satu kuantitas per slot."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "items",
+          "quantities"
+        ],
+        "title": "BatchBill"
+      },
+      "BatchBillResult": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "totals": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Totals",
+            "description": "Satu ciphertext CKKS dengan tagihan menurut urutan items."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "count",
+          "totals"
+        ],
+        "title": "BatchBillResult"
+      },
+      "BillItem": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Product Id"
+          },
+          "discount_id": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Discount Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "discount_id"
+        ],
+        "title": "BillItem"
+      },
+      "HistoryItem": {
+        "properties": {
+          "transaction_id": {
+            "type": "integer",
+            "title": "Transaction Id"
+          },
+          "metadata": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Metadata"
+          },
+          "total": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "metadata",
+          "total"
+        ],
+        "title": "HistoryItem"
+      },
+      "HistoryResult": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "transactions": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryItem"
+            },
+            "type": "array",
+            "title": "Transactions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "transactions"
+        ],
+        "title": "HistoryResult"
+      },
+      "Purchase": {
+        "properties": {
+          "product_id": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Product Id"
+          },
+          "discount_id": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Discount Id"
+          },
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "quantity": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Quantity"
+          },
+          "metadata": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Metadata"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "product_id",
+          "discount_id",
+          "user_id",
+          "quantity",
+          "metadata"
+        ],
+        "title": "Purchase"
+      },
+      "PurchaseResult": {
+        "properties": {
+          "transaction_id": {
+            "type": "integer",
+            "title": "Transaction Id"
+          },
+          "total": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Total"
+          },
+          "balance": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Balance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "transaction_id",
+          "total",
+          "balance"
+        ],
+        "title": "PurchaseResult"
+      },
+      "Topup": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]{1,64}$",
+            "title": "User Id"
+          },
+          "amount": {
+            "type": "string",
+            "maxLength": 22369624,
+            "minLength": 1,
+            "title": "Amount"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "user_id",
+          "amount"
+        ],
+        "title": "Topup"
+      }
+    }
+  }
+}
