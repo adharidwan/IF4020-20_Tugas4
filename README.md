@@ -1,5 +1,7 @@
 # Toko CKKS
 
+Open the [landing page preview](https://adharidwan.github.io/IF4020-20_Tugas4/demo/) on GitHub Pages. The preview runs without a backend.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/landing-dark.webp">
   <img src="docs/screenshots/landing-light.webp" alt="The Toko CKKS landing page. The headline sits beside a portrait of Aemeath, drawn on one side and written in Base64 characters on the other.">
