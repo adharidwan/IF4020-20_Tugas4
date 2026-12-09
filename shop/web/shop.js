@@ -4,6 +4,7 @@ const account = el('user-id')
 const products = new Map()
 const discounts = new Map()
 const still = matchMedia('(prefers-reduced-motion: reduce)')
+const preview = document.body.hasAttribute('data-preview')
 let pending = false
 
 // The store API answers in Indonesian (its docs and report are Indonesian); the UI speaks English.
@@ -65,9 +66,10 @@ async function json(path, body) {
 }
 
 function action(id, eventName, operation) {
+  if (preview && eventName !== 'submit') return
   el(id).addEventListener(eventName, async (event) => {
     event.preventDefault()
-    if (pending) return
+    if (preview || pending) return
     pending = true
     account.disabled = true
     el('profile').disabled = true
@@ -153,7 +155,7 @@ function productOption(product, index) {
   const drink = DRINKS[index % DRINKS.length]
   const art = document.createElement('span')
   art.className = `art tone-${drink}`
-  art.innerHTML = `<svg aria-hidden="true"><use href="/assets/drinks.svg#${drink}"/></svg>`
+  art.innerHTML = `<svg aria-hidden="true"><use href="${new URL(`./drinks.svg#${drink}`, import.meta.url)}"/></svg>`
   card.append(art)
   for (const [className, text] of [['name', product.name], ['price', money.format(product.price)]]) {
     const part = document.createElement('span')
@@ -215,11 +217,18 @@ function displayHistory(transactions) {
   el('history-empty').hidden = rows.length !== 0
 }
 
-account.value = localStorage.getItem('ckks-user-id') || ''
-account.addEventListener('input', () => {
-  localStorage.setItem('ckks-user-id', account.value)
-  clearAccountDisplay()
-})
+if (preview) {
+  for (const control of document.querySelectorAll('#activation input, #activation select, #topup input, .shop button')) {
+    control.disabled = true
+  }
+  el('history-empty').textContent = 'Purchase history is available when you run the local client.'
+} else {
+  account.value = localStorage.getItem('ckks-user-id') || ''
+  account.addEventListener('input', () => {
+    localStorage.setItem('ckks-user-id', account.value)
+    clearAccountDisplay()
+  })
+}
 
 action('activation', 'submit', async () => {
   const result = await json('/local/activate', { user_id: userId(), profile: el('profile').value })
@@ -274,7 +283,7 @@ el('product').addEventListener('change', updateEstimate)
 el('discount').addEventListener('change', updateEstimate)
 el('quantity').addEventListener('input', updateEstimate)
 
-el('import-keys').addEventListener('click', () => el('keys-file').click())
+if (!preview) el('import-keys').addEventListener('click', () => el('keys-file').click())
 action('keys-file', 'change', async () => {
   const [file] = el('keys-file').files
   el('keys-file').value = ''
@@ -290,7 +299,7 @@ action('keys-file', 'change', async () => {
 })
 
 try {
-  const catalog = await json('/local/catalog')
+  const catalog = await json(preview ? './catalog.json' : '/local/catalog')
   catalog.products.forEach((product, index) => {
     products.set(product.id, product)
     el('product').append(productOption(product, index))

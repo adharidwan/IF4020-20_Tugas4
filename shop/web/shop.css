@@ -145,3 +145,5 @@ td code { max-width: 340px; overflow: hidden; color: var(--cipher); font-size: .
   td:last-child::before { content: none; }
   td code { max-width: none; }
 }
+.preview-note { margin: 0 0 24px; color: var(--muted); }
+[data-preview] button:disabled { cursor: default; }

@@ -6,6 +6,9 @@ on:
     branches: [master]
     paths:
       - 'docs/api/**'
+      - 'shop/web/**'
+      - 'shop/catalog.json'
+      - 'scripts/build_pages.py'
       - '.github/workflows/api-docs.yml'
 
 permissions:
@@ -26,9 +29,11 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
+      - name: Build API reference and shop preview
+        run: python3 scripts/build_pages.py _site
       - uses: actions/upload-pages-artifact@v4
         with:
-          path: docs/api
-      - name: Deploy API reference
+          path: _site
+      - name: Deploy documentation and preview
         id: deploy
         uses: actions/deploy-pages@v4

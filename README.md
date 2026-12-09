@@ -184,6 +184,6 @@ The benchmark compares one batch with the same bills sent one at a time. It uses
 
 ## Documentation and artwork
 
-The [API reference](docs/api/index.html) is published to GitHub Pages by the [workflow](.github/workflows/api-docs.yml). The store API returns Indonesian error messages. The web interface shows them in English.
+The [GitHub Pages site](https://adharidwan.github.io/IF4020-20_Tugas4/) has the public API reference and a [shop preview](https://adharidwan.github.io/IF4020-20_Tugas4/demo/). Use the preview to browse the catalog and try the price estimate. Run the local client to use accounts, keys, and payments. The store API returns Indonesian error messages. The web interface shows them in English.
 
 The interface uses four Aemeath wallpapers: the portrait, the festival night, the stage, and the glitch stage. Aemeath and *Wuthering Waves* belong to Kuro Games. The artwork is used as fan art. The drink illustrations were drawn for this project. The interface uses [DM Sans](shop/web/fonts/OFL-DMSans.txt) and [DM Mono](shop/web/fonts/OFL-DMMono.txt) under the SIL Open Font License.
